@@ -72,6 +72,8 @@ Der Worker liefert den statischen Export aus `out/` aus und beantwortet `/api/ve
 
 Mit der CLI: `pnpm build && pnpm exec wrangler deploy`.
 
+Sind unter **Settings → Builds** die Previews eingeschaltet, baut Cloudflare jeden anderen Branch mit `pnpm exec wrangler preview`. Dafür steht in `wrangler.jsonc` ein eigener `previews`-Block: Jede Preview bekommt ein eigenes Durable Object, und das Rate Limit zählt in einem eigenen Namespace (`1002`), damit Tests die Grenze der Produktion nicht mitverbrauchen. Kommt ein Binding dazu, gehört es auch dort hinein, sonst scheitert der Preview-Build.
+
 Weiterleitungen alter Adressen (`_redirects`), Kopfzeilen für `sw.js` (`_headers`) und `404.html` wertet Cloudflare wie bei Pages aus.
 
 Das Feedback-Formular unter **Hinweise → Feedback** ist in diesem Build aus und zeigt nur den Link zu GitHub, weil der Feedback-Dienst nur die Adressen des Lagekit-Projekts freigibt; siehe [Feedback-Formular](selbst-betreiben.md#feedback-formular).
