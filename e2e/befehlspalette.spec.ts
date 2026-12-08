@@ -49,6 +49,9 @@ test("Befehlspalette: Strg+K, Tagebuch, Einsatz anlegen, wechseln, Suche, Darste
   await page.goto(`${baseURL}/app/`);
   await befehl(page, "einsatz bearb");
   await expect(page.getByTestId("einsatz-bearbeiten")).toBeVisible();
+  // Cursor im Stichwort. Erst abwarten: der Fokus kommt einen Frame später und nähme sonst
+  // der gleich wieder geöffneten Palette den Fokus weg.
+  await expect(page.getByTestId("einsatz-bearbeiten").locator('input[id$="-stichwort"]')).toBeFocused();
 
   // Freier Begriff: „… in externen Tools suchen“ steht oben und öffnet die Suche mit dem Begriff.
   await befehl(page, "UN 1005");
