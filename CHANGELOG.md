@@ -11,6 +11,8 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.11.0] - 2026-12-19
+
 ### Neu
 
 - Lagekit lässt sich auch in einem Unterordner betreiben, z. B. als Projektseite auf GitHub Pages unter `https://sebiweise.github.io/lagekit/`. Anleitung unter Dokumentation → GitHub Pages.
