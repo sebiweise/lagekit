@@ -13,5 +13,6 @@ pmOnFail: ignore
 # the major version the parent asks for. Remove once the parents require them.
 overrides:
   'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
+  'glob@>=14.0.0 <14.0.9': ^14.0.9
   'minimatch@>=11.0.0 <11.0.25': ^11.0.25
-  'ws@>=8.0.0 <8.23.0': ^8.23.0
+  'ws@>=8.0.0 <8.23.4': ^8.23.4
