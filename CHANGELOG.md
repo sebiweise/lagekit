@@ -11,6 +11,16 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.12.0] - 2027-01-02
+
+### Neu
+- Name und Trupp einer Person lassen sich ändern, ohne ihre Aufenthalte zu verlieren.
+- Überschneiden sich Aufenthalte einer Person, weist ihre Karte darauf hin. Die Zeit zählt dort doppelt, meist ist ein Nachtrag falsch.
+- Beim Abschließen eines Einsatzes nennt Lagekit alle, die noch als „im Bereich“ geführt werden, und beendet ihre Aufenthalte erst nach Rückfrage.
+
+### Behoben
+- Nachträge mit einem Ende in der Zukunft werden abgelehnt.
+
 ## [0.11.5] - 2027-01-02
 
 ### Geändert

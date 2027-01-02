@@ -33,6 +33,14 @@ export interface ToolManifest {
    * vorhandener Zeilen beantwortet er mit seiner eigenen Fassung.
    */
   unveraenderlich?: string[];
+  /**
+   * Optional: Vorgänge, die nicht weiterlaufen dürfen, wenn der Einsatz abgeschlossen ist.
+   * `offen` beschreibt sie je Zeile lesbar für die Rückfrage, `beenden` beendet sie.
+   */
+  abschluss?: {
+    offen: (db: LagekitDB, einsatzId: string) => Promise<string[]>;
+    beenden: (db: LagekitDB, einsatzId: string, jetzt: Date) => Promise<void>;
+  };
 }
 
 export type AbgleichFunktion = (db: LagekitDB, zeile: EinsatzbezogeneZeile) => Promise<EinsatzbezogeneZeile>;

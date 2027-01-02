@@ -29,8 +29,8 @@ test("Dosisüberwachung: Trupp, laufender Aufenthalt, Nachtrag, Ampel, Nachweis"
   await expect(page.getByRole("heading", { level: 1, name: "Strahlenexposition" })).toBeVisible();
 
   for (const name of ["Meier", "Schulz"]) {
-    await page.getByLabel("Name *").fill(name);
-    await page.getByLabel("Trupp", { exact: true }).fill("AT 1");
+    await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Name *").fill(name);
+    await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Trupp", { exact: true }).fill("AT 1");
     await page.getByRole("button", { name: "Person anlegen" }).click();
   }
   await expect(page.getByTestId("person-karte")).toHaveCount(2);
@@ -52,7 +52,8 @@ test("Dosisüberwachung: Trupp, laufender Aufenthalt, Nachtrag, Ampel, Nachweis"
   await trupp.getByRole("button", { name: /Trupp beenden/ }).click();
   await expect(page.getByTestId("laufender-aufenthalt")).toHaveCount(0);
   await expect(meier.getByTestId("gesamtdosis")).toHaveText("0,300 mSv");
-  await expect(meier.getByText("D = 0,600 mSv/h × 0,5000 h = 0,300 mSv").filter({ visible: true })).toBeVisible();
+  // Die Testuhr läuft während der Klicks weiter; auf langsamen Rechnern stehen dann 0,5001 h da.
+  await expect(meier.getByText(/D = 0,600 mSv\/h × 0,500\d h = 0,300 mSv/).filter({ visible: true })).toBeVisible();
 
   // Nachtrag mit hoher Dosis treibt Schulz über 80 % des Richtwerts (100 mSv).
   const schulz = page.locator('[data-person="Schulz"]');
@@ -95,8 +96,8 @@ test("Trupp: Messwert in Sv/h wechseln und Aufenthalt für den Trupp nachtragen"
 
   await page.goto(`${baseURL}/app/tools/strahlenexposition/`);
   for (const name of ["Meier", "Schulz"]) {
-    await page.getByLabel("Name *").fill(name);
-    await page.getByLabel("Trupp", { exact: true }).fill("AT 1");
+    await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Name *").fill(name);
+    await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Trupp", { exact: true }).fill("AT 1");
     await page.getByRole("button", { name: "Person anlegen" }).click();
   }
   // Ab hier steht die Uhr; Zeit vergeht nur über runFor, damit die Dosiswerte exakt sind.
@@ -146,7 +147,7 @@ test("Dosimeter: je Aufenthalt zählt der höhere Wert, auch in Übersicht und V
   await page.getByRole("button", { name: "Einsatz anlegen" }).click();
   await expect(page.getByTestId("kopf-einsatz")).toHaveText("ABC 4");
   await page.goto(`${baseURL}/app/tools/strahlenexposition/`);
-  await page.getByLabel("Name *").fill("Meier");
+  await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Name *").fill("Meier");
   await page.getByRole("button", { name: "Person anlegen" }).click();
 
   const meier = page.locator('[data-person="Meier"]');

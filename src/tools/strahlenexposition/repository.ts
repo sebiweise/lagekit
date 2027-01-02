@@ -125,6 +125,20 @@ export async function aufenthaltBeenden(
   });
 }
 
+/** Laufende Aufenthalte eines Einsatzes mit dem Namen der Person, nach Name sortiert. */
+export async function laufendeAufenthalte(
+  db: LagekitDB,
+  einsatzId: string,
+): Promise<{ person: Person; aufenthalt: Aufenthalt }[]> {
+  const nachId = new Map((await personen(db).where("einsatzId").equals(einsatzId).toArray()).map((p) => [p.id, p]));
+  return (await aufenthalte(db).where("einsatzId").equals(einsatzId).toArray())
+    .flatMap((aufenthalt) => {
+      const person = nachId.get(aufenthalt.personId);
+      return aufenthalt.ende === null && person ? [{ person, aufenthalt }] : [];
+    })
+    .sort((a, b) => a.person.name.localeCompare(b.person.name, "de"));
+}
+
 /** Trägt einen abgeschlossenen Aufenthalt nach (z. B. vom Whiteboard übernommen). */
 export async function aufenthaltNachtragen(
   db: LagekitDB,
