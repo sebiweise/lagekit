@@ -11,6 +11,12 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.17.0] - 2027-01-02
+
+### Neu
+- Tool „Kräfteübersicht“: Fahrzeuge und Einheiten mit Funkrufname, Stärke (Führer/Unterführer/Mannschaft/Gesamt), Status und Abschnitt. Ankunft und Abrücken setzt Lagekit beim Statuswechsel, beides lässt sich berichtigen.
+- Die Gesamtstärke vor Ort steht auf der Startseite, die Stärkemeldung kommt auf Knopfdruck ins Einsatztagebuch. Einsatzbericht, PDF, Mailtext und Sicherung enthalten die Kräfte, dazu gibt es eine CSV-Datei.
+
 ## [0.16.0] - 2027-01-02
 
 ### Neu

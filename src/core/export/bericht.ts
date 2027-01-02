@@ -2,8 +2,10 @@ import { APP_VERSION } from "@/core/version";
 import { formatDatumZeit, formatDauer, formatTagZeit, formatZeit, formatZeitAmTag, mehrereTage } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { aufenthaltDosis, formatDosis, formatOdl } from "@/tools/strahlenexposition/logic";
+import { kraefteTabelle } from "@/tools/kraefte/export";
 import { groesseText } from "@/core/dateien/ordner";
 import { BEWERTUNG_HINWEIS, bewertungText, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
+import type { BerichtTabelle } from "./tabelle";
 
 /**
  * Einsatzbericht als eigenständiges HTML: dieselbe Fassung erscheint in der
@@ -116,6 +118,15 @@ ${aufenthalte ? `<table><thead><tr><th>Person</th><th>Ort</th><th>Beginn</th><th
 <p class="lk-klein">Berechnung D = Ḣ × t je Aufenthalt bei gleichbleibender Ortsdosisleistung. ${BEWERTUNG_HINWEIS} Einzelnachweise je Person: Strahlenexposition &gt; Dosisnachweis.</p>`;
 }
 
+function tabelle({ titel, spalten, zeilen, hinweis }: BerichtTabelle): string {
+  const kopf = spalten.map((s) => `<th>${esc(s.titel)}</th>`).join("");
+  const inhalt = zeilen.map((z) => `<tr>${z.map((wert) => `<td>${esc(wert)}</td>`).join("")}</tr>`).join("");
+  return abschnitt(
+    titel,
+    `<table><thead><tr>${kopf}</tr></thead><tbody>${inhalt}</tbody></table>${hinweis ? `<p class="lk-klein">${esc(hinweis)}</p>` : ""}`,
+  );
+}
+
 function suchverlauf(daten: EinsatzDaten): string {
   const zeilen = daten.suchen
     .map(
@@ -157,6 +168,7 @@ export function berichtInhalt(daten: EinsatzDaten, optionen: BerichtOptionen = {
       .join("")}</dl>`,
     abschnitt(`Einsatztagebuch (${daten.eintraege.length})`, tagebuch(daten)),
   ];
+  if (daten.einheiten.length > 0) teile.push(tabelle(kraefteTabelle(daten.einheiten)));
   if (daten.personen.length > 0) teile.push(abschnitt(`Strahlenexposition (${daten.personen.length} Personen)`, strahlen(daten, jetzt)));
   if (daten.suchen.length > 0) teile.push(abschnitt(`Suchverlauf externe Tools (${daten.suchen.length})`, suchverlauf(daten)));
   if (liste.length > 0) teile.push(abschnitt(`Dateien (${liste.length})`, anhaenge(liste)));

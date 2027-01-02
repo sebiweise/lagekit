@@ -77,6 +77,14 @@ export const migrations: Migration[] = [
       tagebuchWiedervorlagen: "id, einsatzId",
     },
   },
+  {
+    version: 8,
+    beschreibung: "Neue Tabelle für die Kräfteübersicht. Vorhandene Daten bleiben unverändert.",
+    stores: {
+      // Tool Kräfteübersicht (src/tools/kraefte).
+      kraefteEinheiten: "id, einsatzId",
+    },
+  },
 ];
 
 /** Neueste Schema-Version, die dieser Build mitbringt. */

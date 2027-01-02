@@ -47,6 +47,7 @@ export const DOKU: DokuGruppe[] = [
     titel: "Fachliche Grundlagen",
     eintraege: [
       { pfad: "fachlich/strahlenexposition", name: "Strahlenexposition", beschreibung: "Rechnung, Richtwerte, Grenzen und Quellen" },
+      { pfad: "fachlich/kraefteuebersicht", name: "Kräfteübersicht", beschreibung: "Stärke, Status, Zeiten und Stärkemeldung" },
       { pfad: "fachlich/karte-und-standort", name: "Karte und Standort", beschreibung: "Standort, Karte und Nutzungsregeln von OpenStreetMap" },
       { pfad: "fachlich/externe-tools", name: "Externe Tools", beschreibung: "Geprüfte Links und Suchen außerhalb von Lagekit" },
     ],

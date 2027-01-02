@@ -3,8 +3,10 @@ import { groesseText } from "@/core/dateien/ordner";
 import { APP_VERSION } from "@/core/version";
 import { formatDatumZeit, formatDauer, formatTagZeit, formatZeit, formatZeitAmTag, mehrereTage } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
+import { kraefteTabelle } from "@/tools/kraefte/export";
 import { aufenthaltDosis, formatDosis, formatOdl } from "@/tools/strahlenexposition/logic";
 import { BEWERTUNG_HINWEIS, bewertungText, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
+import type { BerichtTabelle } from "./tabelle";
 
 /**
  * Einsatzbericht als echtes PDF, im Browser erzeugt (pdf-lib, ohne Server und
@@ -232,6 +234,14 @@ class Satz {
   }
 }
 
+function abschnittTabelle(s: Satz, { titel, spalten, zeilen, hinweis }: BerichtTabelle) {
+  s.ueberschrift(titel);
+  s.tabelle(spalten, zeilen.map((z) => ({ zellen: z.map((text) => ({ text })) })));
+  if (!hinweis) return;
+  s.abstand(4);
+  s.text(hinweis, { groesse: 7.5, farbe: GRAU });
+}
+
 export async function berichtPdf(
   daten: EinsatzDaten,
   optionen: { anhaenge?: AnhangDatei[]; jetzt?: Date } = {},
@@ -298,6 +308,8 @@ export async function berichtPdf(
       }),
     );
   }
+
+  if (daten.einheiten.length > 0) abschnittTabelle(s, kraefteTabelle(daten.einheiten));
 
   // Strahlenexposition
   if (daten.personen.length > 0) {
