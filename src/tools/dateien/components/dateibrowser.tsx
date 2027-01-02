@@ -34,7 +34,12 @@ import { ordnerPruefen, useZugriffe, zugriffErlauben } from "@/core/dateien/uebe
 import { dateienFiltern, verweisText } from "@/core/dateien/verweis";
 import { getDb } from "@/core/db/db";
 import { useAktiverEinsatz } from "@/core/einsatz/hooks";
+import { cn } from "@/lib/utils";
 import { formatDatumZeit } from "@/lib/zeit";
+
+/** Ganze Zeile als Knopf: linksbündig, darf umbrechen, Fokusrahmen innen. */
+const ZEILE =
+  "h-auto min-w-0 flex-1 justify-start gap-3 rounded-none px-3 py-2 text-left font-normal whitespace-normal focus-visible:ring-inset focus-visible:ring-offset-0";
 
 const nie = () => () => {};
 
@@ -89,11 +94,7 @@ function DateiZeile({
   const [kopiert, setKopiert] = useState(false);
   return (
     <li className="flex items-center gap-1 border-b last:border-b-0" data-testid="datei-zeile">
-      <button
-        type="button"
-        onClick={onOeffnen}
-        className="flex min-h-12 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-      >
+      <Button type="button" variant="ghost" onClick={onOeffnen} className={cn(ZEILE, "min-h-12")}>
         <DateiIcon name={datei.pfad} />
         <span className="min-w-0 flex-1">
           <span className="block break-all">
@@ -104,7 +105,7 @@ function DateiZeile({
             {groesseText(datei.groesse)} · {formatDatumZeit(new Date(datei.geaendert))}
           </span>
         </span>
-      </button>
+      </Button>
       <Button
         variant="ghost"
         size="icon"
@@ -246,9 +247,10 @@ export function Dateibrowser() {
             const zugriff = zugriffe.get(o.id);
             return (
               <li key={o.id} className="flex flex-wrap items-center gap-2 border-b pr-3 last:border-b-0" data-testid="ordner-eintrag">
-                <button
+                <Button
                   type="button"
-                  className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left hover:bg-accent"
+                  variant="ghost"
+                  className={cn(ZEILE, "min-h-14")}
                   onClick={() => setOrt({ ordner: o.name, unter: "" })}
                 >
                   <Folder className="size-6 shrink-0 text-primary" aria-hidden />
@@ -263,7 +265,7 @@ export function Dateibrowser() {
                     </span>
                   </span>
                   <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-                </button>
+                </Button>
                 {zugriff === "fragen" && (
                   <Button size="sm" onClick={() => void zugriffErlauben(db, o)}>
                     <ShieldCheck /> Zugriff erlauben
@@ -323,16 +325,17 @@ export function Dateibrowser() {
       <ul className="rounded-xl border">
         {unterordner.map((u) => (
           <li key={u.name} className="border-b last:border-b-0">
-            <button
+            <Button
               type="button"
-              className="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left hover:bg-accent"
+              variant="ghost"
+              className={cn(ZEILE, "min-h-12 w-full")}
               onClick={() => setOrt({ ordner: aktuell.name, unter: ort.unter ? `${ort.unter}/${u.name}` : u.name })}
             >
               <Folder className="size-5 shrink-0 text-primary" aria-hidden />
               <span className="min-w-0 flex-1 break-all">{u.name}</span>
               <span className="text-sm text-muted-foreground">{u.anzahl} Dateien</span>
               <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
-            </button>
+            </Button>
           </li>
         ))}
         {reihe.map((d, i) => (

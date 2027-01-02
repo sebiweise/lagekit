@@ -57,7 +57,7 @@ export default function HinweisePage() {
           </li>
         </ul>
       </section>
-      <Link href="/app/" className="mt-4 underline underline-offset-4">
+      <Link href="/app/" className="mt-4 flex min-h-11 items-center self-start underline underline-offset-4">
         {t.hinweise.zurueck}
       </Link>
     </main>

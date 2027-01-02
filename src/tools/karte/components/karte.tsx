@@ -222,18 +222,19 @@ export function Karte({ className }: { className?: string }) {
           {treffer.length === 0 && <li className="p-3 text-muted-foreground">Nichts gefunden.</li>}
           {treffer.map((t) => (
             <li key={`${t.lat},${t.lon}`} className="border-b last:border-b-0">
-              <button
+              <Button
                 type="button"
-                className="w-full p-3 text-left hover:bg-accent"
+                variant="ghost"
+                className="h-auto w-full flex-col items-start gap-0 rounded-none p-3 text-sm font-normal whitespace-normal focus-visible:ring-inset focus-visible:ring-offset-0"
                 onClick={() => {
                   setAuswahl({ lat: t.lat, lon: t.lon });
                   hin(t);
                   setTreffer(null);
                 }}
               >
-                <span className="font-medium">{t.text}</span>
-                <span className="block truncate text-xs text-muted-foreground">{t.lang}</span>
-              </button>
+                <span className="text-left font-medium">{t.text}</span>
+                <span className="w-full truncate text-left text-xs text-muted-foreground">{t.lang}</span>
+              </Button>
             </li>
           ))}
         </ul>

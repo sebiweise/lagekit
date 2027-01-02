@@ -69,7 +69,7 @@ function ToastListe({ pfad }: { pfad?: string }) {
               <Link
                 href={href}
                 onClick={() => toast.close(t.id)}
-                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-1 h-9 self-start px-3")}
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-1 self-start px-3")}
               >
                 {t.data?.linkText ?? "Öffnen"}
               </Link>
@@ -77,7 +77,7 @@ function ToastListe({ pfad }: { pfad?: string }) {
           </div>
           <Toast.Close
             aria-label="Schließen"
-            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "-mt-1 size-10 shrink-0")}
+            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "-mt-1 size-11 shrink-0")}
           >
             <X />
           </Toast.Close>

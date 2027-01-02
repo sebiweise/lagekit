@@ -12,7 +12,7 @@ export function SiteKopf({ aktiv }: { aktiv?: "start" | "docs" }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
-        <Link href="/" className="mr-auto flex items-center gap-2.5 text-xl font-semibold" aria-label="Lagekit, zur Startseite">
+        <Link href="/" className="mr-auto flex min-h-11 items-center gap-2.5 text-xl font-semibold" aria-label="Lagekit, zur Startseite">
           {/* next/image setzt den Basispfad nicht selbst davor. */}
           <Image src={mitBasis("/icons/icon-192.png")} alt="" width={32} height={32} className="size-8 rounded-md" />
           Lagekit
