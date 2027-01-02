@@ -68,7 +68,7 @@ export function Glocke() {
       >
         <div className="flex items-center justify-between gap-2 border-b py-1 pr-1 pl-4">
           <PopoverTitle>Benachrichtigungen</PopoverTitle>
-          <Button variant="ghost" size="icon" className="size-10" aria-label="Schließen" onClick={schliessen}>
+          <Button variant="ghost" size="icon" className="size-11" aria-label="Schließen" onClick={schliessen}>
             <X />
           </Button>
         </div>
@@ -117,7 +117,7 @@ export function Glocke() {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
             <Switch
               checked={einstellungen.einblenden}
               onCheckedChange={(an) => einstellungenSetzen({ einblenden: an })}
@@ -126,7 +126,7 @@ export function Glocke() {
             Am Bildschirmrand einblenden
           </label>
           {verlauf.length > 0 && (
-            <Button variant="ghost" size="sm" className="h-10 px-3" onClick={verlaufLeeren}>
+            <Button variant="ghost" size="sm" className="px-3" onClick={verlaufLeeren}>
               <Trash2 /> Leeren
             </Button>
           )}

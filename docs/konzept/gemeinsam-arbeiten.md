@@ -2,7 +2,7 @@
 
 > **Beta:** Die Funktion ist in der App als „Beta“ gekennzeichnet, bis sie in einer Übung mit mehreren Geräten erprobt ist.
 
-Mehrere Geräte (Tablets, Handys, ELW-Rechner) arbeiten am selben Einsatz. Ein Gerät leitet die Sitzung (Host), weitere Geräte treten bei. Seite in der App: `/sitzung/` („Gemeinsam“).
+Mehrere Geräte (Tablets, Handys, ELW-Rechner) arbeiten am selben Einsatz. Ein Gerät leitet die Sitzung (Host), weitere Geräte treten bei. Seite in der App: `/app/sitzung/` („Gemeinsam“).
 
 ## Grundsätze
 

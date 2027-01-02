@@ -1,6 +1,7 @@
 "use client";
 
 import { Paperclip } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { verweiseZerlegen } from "../verweis";
 import { dateiZeigen } from "./datei-vorschau";
 
@@ -15,17 +16,18 @@ export function TextMitVerweisen({ text, einsatzId }: { text: string; einsatzId:
         if (t.art === "text") return <span key={i}>{t.text}</span>;
         const index = nr++;
         return (
-          <button
+          <Button
             key={i}
             type="button"
+            variant="link"
             data-testid="datei-verweis"
             title={`${t.ordner}/${t.pfad} öffnen`}
-            className="mx-0.5 inline-flex items-baseline gap-1 rounded bg-primary/10 px-1.5 text-primary underline-offset-4 hover:underline [text-decoration:inherit]"
+            className="mx-0.5 h-auto max-w-full shrink items-baseline gap-1 rounded bg-primary/10 px-1.5 text-left text-[length:inherit] font-normal whitespace-normal [text-decoration:inherit]"
             onClick={() => dateiZeigen(einsatzId, verweise, index)}
           >
             <Paperclip className="size-4 self-center" aria-hidden />
             {t.pfad.split("/").pop()}
-          </button>
+          </Button>
         );
       })}
     </>

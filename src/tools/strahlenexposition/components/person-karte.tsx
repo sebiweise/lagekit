@@ -263,7 +263,7 @@ function AufenthaltZeile({ aufenthalt, jetzt }: { aufenthalt: Aufenthalt; jetzt:
         <span className="block font-mono text-xs text-muted-foreground">{rechenweg(b)}</span>
       </TableCell>
       <TableCell className="py-2 pr-3">
-        <DosimeterFeld aufenthalt={aufenthalt} aria-label={`Dosimeterwert für ${aufenthalt.ort}`} className="h-10 w-28" />
+        <DosimeterFeld aufenthalt={aufenthalt} aria-label={`Dosimeterwert für ${aufenthalt.ort}`} className="h-11 w-28" />
       </TableCell>
       <TableCell className="py-2">
         <AufenthaltLoeschen aufenthalt={aufenthalt} />

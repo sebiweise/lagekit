@@ -54,7 +54,7 @@ function EinsatzAnzeige() {
         </span>
         <Link
           href="/app/einsatz/"
-          className={cn(buttonVariants({ size: "sm" }), "ml-auto max-sm:size-10 max-sm:px-0")}
+          className={cn(buttonVariants({ size: "sm" }), "ml-auto max-sm:size-11 max-sm:px-0")}
           aria-label="Einsatz anlegen"
           title="Einsatz anlegen"
         >
@@ -67,7 +67,7 @@ function EinsatzAnzeige() {
 
   const minuten = jetzt ? (jetzt.getTime() - new Date(einsatz.beginn).getTime()) / 60_000 : null;
   return (
-    <Link href="/app/einsatz/" className="group flex min-w-0 flex-1 flex-col rounded-md py-0.5" title="Einsatz verwalten">
+    <Link href="/app/einsatz/" className="group flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-md py-0.5" title="Einsatz verwalten">
       <span className="truncate text-base leading-tight font-bold group-hover:underline sm:text-lg" data-testid="kopf-einsatz">
         {einsatz.stichwort}
       </span>

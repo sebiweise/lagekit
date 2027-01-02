@@ -12,7 +12,6 @@ export const de = {
     untertitel:
       "Erfassung, Dokumentation und Rechenhilfen für den Einsatzleitwagen. Läuft nach dem ersten Laden ohne Netz, alle Daten bleiben auf diesem Gerät.",
     toolsTitel: "Tools",
-    keineTools: "Die ersten Tools (Strahlenexposition, Einsatztagebuch) folgen in den nächsten Versionen.",
   },
   status: {
     titel: "Gerätestatus",

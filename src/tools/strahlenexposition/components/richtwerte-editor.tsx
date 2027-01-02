@@ -66,7 +66,7 @@ export function RichtwerteEditor({ richtwerte }: { richtwerte: Richtwert[] }) {
                         aria-label={`Richtwert ${r.bezeichnung}`}
                         aria-invalid={fieldState.invalid}
                         inputMode="decimal"
-                        className="h-10 w-24"
+                        className="h-11 w-24"
                       />
                       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                     </div>

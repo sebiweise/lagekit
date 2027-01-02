@@ -38,7 +38,7 @@ export function PwaStatus() {
         <CardTitle>{t.status.titel}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <OfflineBadge status={pwa.offline} />
           {online ? (
             <Badge variant="secondary">
@@ -49,7 +49,7 @@ export function PwaStatus() {
               <WifiOff /> {t.status.netzOffline}
             </Badge>
           )}
-          <Link href="/app/aenderungen/" title={t.aenderungen.link}>
+          <Link href="/app/aenderungen/" title={t.aenderungen.link} className="inline-flex min-h-11 items-center">
             <Badge variant="outline" data-testid="app-version" className="hover:bg-accent">
               {t.status.version} {APP_VERSION} ({APP_COMMIT})
             </Badge>
