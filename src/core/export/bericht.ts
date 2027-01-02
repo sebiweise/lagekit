@@ -3,7 +3,7 @@ import { formatDatumZeit, formatDauer, formatZeit } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { aufenthaltDosis, formatDosis, formatOdl } from "@/tools/strahlenexposition/logic";
 import { groesseText } from "@/core/dateien/ordner";
-import { AMPEL_TEXT, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
+import { BEWERTUNG_HINWEIS, bewertungText, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
 
 /**
  * Einsatzbericht als eigenständiges HTML: dieselbe Fassung erscheint in der
@@ -87,7 +87,7 @@ function strahlen(daten: EinsatzDaten, jetzt: Date): string {
 <td class="lk-zahl">${esc(formatDosis(d.dosisMsv))}</td>
 <td class="lk-zahl">${d.dosimeterMsv === null ? "–" : esc(formatDosis(d.dosimeterMsv))}</td>
 <td>${esc(d.richtwert.bezeichnung)}: ${esc(d.richtwert.grenzeMsv)} mSv</td>
-<td>${esc(AMPEL_TEXT[d.ampel])}</td>
+<td>${esc(bewertungText(d))}</td>
 </tr>`,
     )
     .join("");
@@ -112,7 +112,7 @@ function strahlen(daten: EinsatzDaten, jetzt: Date): string {
 <table><thead><tr><th>Name</th><th>Trupp</th><th>Dosis berechnet</th><th>Dosimeter</th><th>Richtwert</th><th>Bewertung</th></tr></thead><tbody>${personen}</tbody></table>
 <h3>Aufenthalte</h3>
 ${aufenthalte ? `<table><thead><tr><th>Person</th><th>Ort</th><th>Beginn</th><th>Ende</th><th>Dauer</th><th>ODL</th><th>Dosis</th><th>Dosimeter</th></tr></thead><tbody>${aufenthalte}</tbody></table>` : `<p class="lk-leer">Keine Aufenthalte.</p>`}
-<p class="lk-klein">Berechnung D = Ḣ × t je Aufenthalt bei gleichbleibender Ortsdosisleistung. Einzelnachweise je Person: Strahlenexposition &gt; Dosisnachweis.</p>`;
+<p class="lk-klein">Berechnung D = Ḣ × t je Aufenthalt bei gleichbleibender Ortsdosisleistung. ${BEWERTUNG_HINWEIS} Einzelnachweise je Person: Strahlenexposition &gt; Dosisnachweis.</p>`;
 }
 
 function suchverlauf(daten: EinsatzDaten): string {

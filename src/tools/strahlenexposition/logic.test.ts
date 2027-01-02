@@ -6,6 +6,7 @@ import {
   dosimeterSumme,
   formatDosis,
   gesamtdosis,
+  massgeblicheDosis,
   maxAufenthaltStunden,
   odlInMsvProStunde,
   rechenweg,
@@ -92,9 +93,14 @@ describe("Ampel und Restdosis", () => {
     expect(ampel(100, 100)).toBe("rot");
   });
 
-  it("nimmt den höheren Wert aus Rechnung und Dosimeter", () => {
-    expect(ampel(10, 100, 85)).toBe("gelb");
-    expect(ampel(90, 100, 10)).toBe("gelb");
+  it("nimmt je Aufenthalt den höheren Wert aus Rechnung und Dosimeter und summiert erst dann", () => {
+    const a = aufenthalt({ odl: 5, odlEinheit: "mSv/h", dosimeterMsv: 15 }); // 1 h → 5 mSv
+    const b = aufenthalt({ odl: 10, odlEinheit: "mSv/h" }); // 1 h → 10 mSv, ohne Dosimeter
+    const c = aufenthalt({ odl: 3, odlEinheit: "mSv/h", dosimeterMsv: 1 }); // Dosimeter unter Berechnung
+    expect(massgeblicheDosis([a, b], jetzt)).toBeCloseTo(25, 12);
+    expect(massgeblicheDosis([a, b, c], jetzt)).toBeCloseTo(28, 12);
+    expect(massgeblicheDosis([], jetzt)).toBe(0);
+    expect(ampel(massgeblicheDosis([a, b], jetzt), 20)).toBe("rot");
   });
 
   it("liefert nie eine negative Restdosis", () => {

@@ -138,3 +138,53 @@ test("Trupp: Messwert in Sv/h wechseln und Aufenthalt für den Trupp nachtragen"
   await expect(meier.getByTestId("gesamtdosis")).toHaveText("4,000 mSv");
   await expect(page.locator('[data-person="Schulz"]').getByTestId("gesamtdosis")).toHaveText("4,000 mSv");
 });
+
+test("Dosimeter: je Aufenthalt zählt der höhere Wert, auch in Übersicht und Vorplanung", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-11-14T10:00:00") });
+  await page.goto(`${baseURL}/app/einsatz/`);
+  await page.locator("#einsatz-stichwort").fill("ABC 4");
+  await page.getByRole("button", { name: "Einsatz anlegen" }).click();
+  await expect(page.getByTestId("kopf-einsatz")).toHaveText("ABC 4");
+  await page.goto(`${baseURL}/app/tools/strahlenexposition/`);
+  await page.getByLabel("Name *").fill("Meier");
+  await page.getByRole("button", { name: "Person anlegen" }).click();
+
+  const meier = page.locator('[data-person="Meier"]');
+  await meier.getByRole("button", { name: "Aufenthalt nachtragen", expanded: false }).click();
+  const nachtrag = meier.getByRole("form", { name: "Aufenthalt nachtragen" });
+  // A: berechnet 5 mSv, Dosimeter 75 mSv. B: berechnet 10 mSv, kein Dosimeter. Maßgeblich: 85 mSv.
+  for (const [ort, odl, dosimeter] of [["Halle A", "5", "75"], ["Halle B", "10", ""]]) {
+    await nachtrag.getByLabel("Ort", { exact: true }).fill(ort);
+    await nachtrag.getByLabel("Beginn", { exact: true }).fill("2026-11-14T08:00");
+    await nachtrag.getByLabel("Ende", { exact: true }).fill("2026-11-14T09:00");
+    await nachtrag.getByLabel("Ortsdosisleistung (ODL)").fill(odl);
+    await nachtrag.getByLabel("Einheit der ODL").selectOption("mSv/h");
+    await nachtrag.getByLabel(/Dosimeter abgelesen/).fill(dosimeter);
+    await nachtrag.getByRole("button", { name: "Aufenthalt nachtragen" }).click();
+    await expect(meier.getByTestId("aufenthalt-zeile").filter({ hasText: ort })).toBeVisible();
+  }
+  await expect(meier.getByTestId("gesamtdosis")).toHaveText("15,000 mSv");
+  await expect(meier.getByTestId("massgebliche-dosis")).toContainText("85,000 mSv");
+  await expect(meier.getByTestId("ampel")).toHaveAttribute("data-ampel", "gelb");
+  await expect(page.getByTestId("dosis-uebersicht")).toContainText("85,000 mSv");
+
+  const vorplanung = page.getByRole("form", { name: "Vorplanung" });
+  await vorplanung.getByLabel("Ortsdosisleistung (ODL)").fill("5");
+  await vorplanung.getByLabel("Einheit der ODL").selectOption("mSv/h");
+  await vorplanung.getByLabel("Bisherige Dosis", { exact: true }).selectOption({ label: "Meier" });
+  await expect(page.getByTestId("vorplanung-ergebnis")).toContainText("Höchstens 3 h 00 min");
+
+  // Ein Wert, den ein anderer Tab einträgt, erscheint im Feld; Verlassen ohne Änderung schreibt nichts zurück.
+  const zweiter = await page.context().newPage();
+  await zweiter.goto(`${baseURL}/app/tools/strahlenexposition/`);
+  const feldHier = page.getByRole("textbox", { name: "Dosimeterwert für Halle B" });
+  const feldDort = zweiter.getByRole("textbox", { name: "Dosimeterwert für Halle B" });
+  await expect(feldDort).toHaveValue("");
+  await feldHier.fill("12,5");
+  await feldHier.blur();
+  await expect(feldDort).toHaveValue("12,5");
+  await feldDort.focus();
+  await feldDort.blur();
+  await expect(meier.getByTestId("massgebliche-dosis")).toContainText("87,500 mSv");
+  await expect(feldHier).toHaveValue("12,5");
+});

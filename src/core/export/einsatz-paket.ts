@@ -13,7 +13,7 @@ import { verlaufSortieren } from "@/tools/recherche/logic";
 import { suchen as suchenTabelle } from "@/tools/recherche/repository";
 import type { Suche } from "@/tools/recherche/schema";
 import { dosisCsv } from "@/tools/strahlenexposition/export";
-import { ampel, dosimeterSumme, formatDosis, gesamtdosis, type Ampel } from "@/tools/strahlenexposition/logic";
+import { ampel, dosimeterSumme, formatDosis, gesamtdosis, massgeblicheDosis, type Ampel } from "@/tools/strahlenexposition/logic";
 import { aufenthalte as aufenthalteTabelle, personen as personenTabelle, richtwerteLesen } from "@/tools/strahlenexposition/repository";
 import type { Aufenthalt, Person, Richtwert } from "@/tools/strahlenexposition/schema";
 import { berichtHtml } from "./bericht";
@@ -58,6 +58,8 @@ export interface DosisZeile {
   richtwert: Richtwert;
   dosisMsv: number;
   dosimeterMsv: number | null;
+  /** Dosis für die Bewertung: je Aufenthalt der höhere Wert aus Berechnung und Dosimeter. */
+  massgeblichMsv: number;
   ampel: Ampel;
   aufenthalte: Aufenthalt[];
 }
@@ -68,7 +70,8 @@ export function dosisUebersicht(daten: EinsatzDaten, jetzt: Date): DosisZeile[] 
     const richtwert = daten.richtwerte.find((r) => r.id === person.richtwertId) ?? daten.richtwerte[0];
     const dosisMsv = gesamtdosis(liste, jetzt);
     const dosimeterMsv = dosimeterSumme(liste);
-    return { person, richtwert, dosisMsv, dosimeterMsv, ampel: ampel(dosisMsv, richtwert.grenzeMsv, dosimeterMsv), aufenthalte: liste };
+    const massgeblichMsv = massgeblicheDosis(liste, jetzt);
+    return { person, richtwert, dosisMsv, dosimeterMsv, massgeblichMsv, ampel: ampel(massgeblichMsv, richtwert.grenzeMsv), aufenthalte: liste };
   });
 }
 
@@ -90,6 +93,13 @@ export const AMPEL_TEXT: Record<Ampel, string> = {
   rot: "Richtwert erreicht",
 };
 
+/** Bewertung mit der Dosis, auf der sie beruht, falls sie über der berechneten Gesamtdosis liegt. */
+export function bewertungText(d: DosisZeile): string {
+  return d.massgeblichMsv > d.dosisMsv ? `${AMPEL_TEXT[d.ampel]} (maßgeblich ${formatDosis(d.massgeblichMsv)})` : AMPEL_TEXT[d.ampel];
+}
+
+export const BEWERTUNG_HINWEIS = "Für die Bewertung zählt je Aufenthalt der höhere Wert aus Berechnung und Dosimeter.";
+
 /**
  * Kurzbericht als reiner Text, für den Text einer E-Mail. Hält sich kurz, damit
  * er auch über einen mailto-Link ins Mailprogramm passt.
@@ -109,7 +119,8 @@ export function kurzbericht(daten: EinsatzDaten, jetzt: Date = new Date()): stri
     zeilen.push("", "Strahlenexposition:");
     for (const d of dosis) {
       const gemessen = d.dosimeterMsv === null ? "" : `, Dosimeter ${formatDosis(d.dosimeterMsv)}`;
-      zeilen.push(`- ${d.person.name}${d.person.trupp ? ` (${d.person.trupp})` : ""}: ${formatDosis(d.dosisMsv)}${gemessen}, ${AMPEL_KURZ[d.ampel]} von ${d.richtwert.grenzeMsv} mSv`);
+      const massgeblich = d.massgeblichMsv > d.dosisMsv ? `, maßgeblich ${formatDosis(d.massgeblichMsv)}` : "";
+      zeilen.push(`- ${d.person.name}${d.person.trupp ? ` (${d.person.trupp})` : ""}: ${formatDosis(d.dosisMsv)}${gemessen}${massgeblich}, ${AMPEL_KURZ[d.ampel]} von ${d.richtwert.grenzeMsv} mSv`);
     }
   }
 
