@@ -12,6 +12,20 @@ Am Feld „Ort“ (neuer Einsatz) übernimmt der Knopf „Standort“ den eigene
 
 OpenStreetMap direkt in der App (Leaflet). Zeigt Einsatzort, eigenen Standort (mit Genauigkeit), einen angetippten oder gesuchten Punkt, jeweils mit UTMREF, Koordinaten und Entfernung/Richtung. Ein Punkt lässt sich als Einsatzort setzen oder an die Navigation des Geräts übergeben.
 
+## Eigene Markierungen
+
+Die Karte nimmt eigene Markierungen auf: Messpunkt, Absperrbereich, Bereitstellungsraum, Gefahrenstelle und Sonstiges, je als Punkt, Kreis mit Radius oder Fläche.
+
+- **Setzen:** Punkt antippen und „Markieren“ wählen, oder den Knopf auf der Karte (auch über die Befehlspalette) und dann auf die Karte tippen. Bei einer Fläche setzt jedes Tippen eine Ecke, ab drei Ecken lässt sie sich speichern.
+- **Messpunkte** tragen auf Wunsch eine Ortsdosisleistung mit Zeitpunkt. Werte aus der Strahlenexposition lassen sich übernehmen; angeboten wird je Ort der jüngste. Spätere Änderungen dort wirken nicht auf den Messpunkt zurück. Ein neuer Messwert an derselben Stelle ersetzt den alten, wenn der Messpunkt bearbeitet wird; wer den Verlauf braucht, legt einen neuen an.
+- **Liste** unter der Karte mit UTMREF, Größe und Entfernung vom Einsatzort. Sie funktioniert auch ohne Kartenbild.
+- **Genauigkeit:** Bei Kreis und Fläche gilt die UTMREF-Angabe für die Mitte. Flächen sind eben gerechnet, das genügt für Einsatzstellen. Der Radius ist ein Abstand auf der Karte und ersetzt keine Festlegung des Gefahrenbereichs.
+- Markierungen gehören zum Einsatz: Sie stehen im Bericht, in `lagekarte.csv` und in der Sicherung und werden in einer Sitzung abgeglichen.
+
+Nicht enthalten sind taktische Zeichen und Kartenbilder ohne Netz. Das Vorabladen erlauben die Regeln von OpenStreetMap nicht, siehe unten.
+
+Code: `src/tools/karte/logic.ts`, Tests: `markierungen.test.ts`.
+
 ## Nutzungsregeln von OpenStreetMap (geprüft 2026-11-15)
 
 Quellen: [Kacheln](https://operations.osmfoundation.org/policies/tiles/), [Nominatim](https://operations.osmfoundation.org/policies/nominatim/).

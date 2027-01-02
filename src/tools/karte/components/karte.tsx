@@ -3,11 +3,12 @@
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type * as Leaflet from "leaflet";
-import { Crosshair, LoaderCircle, LocateFixed, MapPin, Navigation, Search, WifiOff, X } from "lucide-react";
+import { Crosshair, LoaderCircle, LocateFixed, MapPin, MapPinPlus, Navigation, Search, WifiOff, X } from "lucide-react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getDb } from "@/core/db/db";
+import { useAnfrage } from "@/core/befehle/anfrage";
 import { useAktiverEinsatz } from "@/core/einsatz/hooks";
 import { einsatzOrtSetzen } from "@/core/einsatz/repository";
 import { useOnline } from "@/core/pwa/components/use-online";
@@ -17,8 +18,19 @@ import { ortZuKoordinaten } from "@/core/standort/standort-ort";
 import { utmref } from "@/core/standort/utmref";
 import { cn } from "@/lib/utils";
 import { KACHEL_NAMENSNENNUNG, KACHEL_URL, MAX_ZOOM } from "../kacheln";
+import { useMarkierungen } from "../hooks";
+import type { Form, Markierung, Punkt } from "../schema";
+import { MarkierungFormular } from "./markierung-formular";
+import { useMarkierungenEbene } from "./markierungen-ebene";
+import { MarkierungenListe } from "./markierungen-liste";
+import { hinweisText, type KartenObjekt } from "./zeichnen";
 
-type Punkt = Pick<Koordinaten, "lat" | "lon">;
+/** Offenes Formular: die Lage einer neuen (`markierung` ist `null`) oder bestehenden Markierung. */
+interface Entwurf {
+  markierung: Markierung | null;
+  form: Form;
+  punkte: Punkt[];
+}
 
 /** Mitte Deutschlands, wenn noch kein Punkt bekannt ist. */
 const START: Punkt = { lat: 51.16, lon: 10.45 };
@@ -28,7 +40,7 @@ const FARBE_ICH = "#2563eb";
 const FARBE_AUSWAHL = "#111827";
 
 /**
- * Karte mit OpenStreetMap: Einsatzort, eigener Standort, ein angetippter Punkt.
+ * Lagekarte mit OpenStreetMap: Einsatzort, eigener Standort, eigene Markierungen, ein angetippter Punkt.
  * Leaflet wird erst im Browser geladen (die Seite ist statisch vorgerendert).
  */
 export function Karte({ className }: { className?: string }) {
@@ -46,12 +58,43 @@ export function Karte({ className }: { className?: string }) {
   const [auswahl, setAuswahl] = useState<Punkt | null>(null);
   const [setzt, setSetzt] = useState(false);
 
+  const [kartenObjekt, setKartenObjekt] = useState<KartenObjekt | null>(null);
+  const [entwurf, setEntwurf] = useState<Entwurf | null>(null);
+  const markierungen = useMarkierungen(einsatz?.id);
+  useMarkierungenEbene(kartenObjekt, markierungen, entwurf?.markierung?.id ?? null);
+
   const [suche, setSuche] = useState("");
   const [treffer, setTreffer] = useState<Fundstelle[] | null>(null);
   const [sucheLaeuft, setSucheLaeuft] = useState(false);
   const [sucheFehler, setSucheFehler] = useState<string | null>(null);
 
   const einsatzort = einsatz?.koordinaten ?? null;
+
+  // Tippen auf die Karte: mit offenem Formular setzt es die Lage der Markierung, sonst den gewählten Punkt.
+  const getippt = useRef<(p: Punkt) => void>(() => undefined);
+  useEffect(() => {
+    getippt.current = (p) => {
+      if (!entwurf) setAuswahl(p);
+      else setEntwurf({ ...entwurf, punkte: entwurf.form === "flaeche" ? [...entwurf.punkte, p] : [p] });
+    };
+  }, [entwurf]);
+
+  function markieren(punkt: Punkt | null) {
+    setEntwurf({ markierung: null, form: "punkt", punkte: punkt ? [punkt] : [] });
+    setAuswahl(null);
+  }
+
+  // Befehlspalette „Markierung auf der Karte setzen“.
+  useAnfrage("markierung-neu", () => markieren(null));
+
+  function markierungZeigen(m: Markierung) {
+    if (!kartenObjekt) return;
+    const { L, m: k } = kartenObjekt;
+    const [p] = m.punkte;
+    if (m.form === "punkt") hin(p);
+    else k.fitBounds(m.radiusM ? L.latLng(p.lat, p.lon).toBounds(m.radiusM * 2) : L.latLngBounds(m.punkte.map((e) => [e.lat, e.lon])), { maxZoom: 18 });
+    behaelter.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
 
   // Karte einmal aufbauen.
   useEffect(() => {
@@ -65,9 +108,10 @@ export function Karte({ className }: { className?: string }) {
       );
       m.attributionControl.setPrefix(false);
       L.tileLayer(KACHEL_URL, { maxZoom: MAX_ZOOM, attribution: KACHEL_NAMENSNENNUNG }).addTo(m);
-      m.on("click", (e: Leaflet.LeafletMouseEvent) => setAuswahl({ lat: e.latlng.lat, lon: e.latlng.lng }));
+      m.on("click", (e: Leaflet.LeafletMouseEvent) => getippt.current({ lat: e.latlng.lat, lon: e.latlng.lng }));
       karte.current = m;
       setBereit(true);
+      setKartenObjekt({ L, m });
     });
     return () => {
       abgebrochen = true;
@@ -100,7 +144,7 @@ export function Karte({ className }: { className?: string }) {
       fillColor: FARBE_EINSATZ,
       fillOpacity: 1,
     })
-      .bindTooltip(`Einsatzort${einsatz?.ort ? `: ${einsatz.ort}` : ""}`, { direction: "top", offset: [0, -10] })
+      .bindTooltip(hinweisText(`Einsatzort${einsatz?.ort ? `: ${einsatz.ort}` : ""}`), { direction: "top", offset: [0, -10] })
       .addTo(m);
     if (!gesprungen.current) {
       gesprungen.current = true;
@@ -270,6 +314,11 @@ export function Karte({ className }: { className?: string }) {
               <Crosshair />
             </Button>
           )}
+          {einsatz && !entwurf && (
+            <Button type="button" size="icon" variant="outline" aria-label="Markierung setzen" title="Markierung setzen" onClick={() => markieren(null)}>
+              <MapPinPlus />
+            </Button>
+          )}
         </div>
         {!online && (
           <p className="absolute bottom-6 left-2 z-[500] flex items-center gap-1 rounded-md bg-background/90 px-2 py-1 text-xs shadow">
@@ -281,6 +330,20 @@ export function Karte({ className }: { className?: string }) {
         <p role="alert" className="text-sm text-destructive">
           {ichFehler}
         </p>
+      )}
+
+      {einsatz && entwurf && (
+        <MarkierungFormular
+          key={entwurf.markierung?.id ?? "neu"}
+          einsatzId={einsatz.id}
+          karte={kartenObjekt}
+          markierung={entwurf.markierung}
+          vorhandene={markierungen ?? []}
+          punkte={entwurf.punkte}
+          onPunkte={(punkte) => setEntwurf({ ...entwurf, punkte })}
+          onForm={(form) => setEntwurf({ ...entwurf, form, punkte: form === "flaeche" ? entwurf.punkte : entwurf.punkte.slice(0, 1) })}
+          onFertig={() => setEntwurf(null)}
+        />
       )}
 
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -327,6 +390,11 @@ export function Karte({ className }: { className?: string }) {
           >
             <div className="flex flex-wrap gap-2">
               {einsatz && (
+                <Button type="button" size="sm" variant="outline" onClick={() => markieren(auswahl)}>
+                  <MapPinPlus /> Markieren
+                </Button>
+              )}
+              {einsatz && (
                 <Button
                   type="button"
                   size="sm"
@@ -352,9 +420,19 @@ export function Karte({ className }: { className?: string }) {
           </PunktAngabe>
         )}
       </dl>
+      <MarkierungenListe
+        liste={markierungen ?? []}
+        einsatzort={einsatzort}
+        onZeigen={markierungZeigen}
+        onBearbeiten={(m) => {
+          setEntwurf({ markierung: m, form: m.form, punkte: m.punkte });
+          setAuswahl(null);
+          markierungZeigen(m);
+        }}
+      />
       <p className="text-xs text-muted-foreground">
         Kartenbild und Adressen von OpenStreetMap; die Suche fragt nur auf Knopfdruck. Ohne Internet bleiben Standort,
-        UTMREF und Entfernungen nutzbar.
+        Markierungen, UTMREF und Entfernungen nutzbar.
       </p>
     </div>
   );

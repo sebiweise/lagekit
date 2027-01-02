@@ -3,6 +3,7 @@ import { groesseText } from "@/core/dateien/ordner";
 import { APP_VERSION } from "@/core/version";
 import { formatDatumZeit, formatDauer, formatTagZeit, formatZeit, formatZeitAmTag, mehrereTage } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
+import { markierungenTabelle } from "@/tools/karte/export";
 import { kraefteTabelle } from "@/tools/kraefte/export";
 import { aufenthaltDosis, formatDosis, formatOdl } from "@/tools/strahlenexposition/logic";
 import { BEWERTUNG_HINWEIS, bewertungText, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
@@ -310,6 +311,7 @@ export async function berichtPdf(
   }
 
   if (daten.einheiten.length > 0) abschnittTabelle(s, kraefteTabelle(daten.einheiten));
+  if (daten.markierungen.length > 0) abschnittTabelle(s, markierungenTabelle(daten.markierungen));
 
   // Strahlenexposition
   if (daten.personen.length > 0) {
