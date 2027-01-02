@@ -1,5 +1,5 @@
 import type { Server } from "node:http";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { starteServer, stoppeServer } from "./server";
 
 let server: Server;
@@ -190,7 +190,8 @@ test("Dosimeter: je Aufenthalt zählt der höhere Wert, auch in Übersicht und V
   await expect(feldHier).toHaveValue("12,5");
 });
 
-test("Person bearbeiten, Nachtrag prüfen und Abschließen mit laufendem Aufenthalt", async ({ page }) => {
+/** Feste Uhr, ein Einsatz, Dosisüberwachung geöffnet. */
+async function mitEinsatz(page: Page) {
   await page.clock.install({ time: new Date("2026-11-14T10:00:00") });
   await page.goto(`${baseURL}/app/einsatz/`);
   await page.locator("#einsatz-stichwort").fill("ABC 2");
@@ -198,6 +199,10 @@ test("Person bearbeiten, Nachtrag prüfen und Abschließen mit laufendem Aufenth
   await expect(page.getByTestId("kopf-einsatz")).toHaveText("ABC 2");
 
   await page.goto(`${baseURL}/app/tools/strahlenexposition/`);
+}
+
+test("Person bearbeiten, Nachtrag prüfen und Abschließen mit laufendem Aufenthalt", async ({ page }) => {
+  await mitEinsatz(page);
   await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Name *").fill("Maier");
   await page.getByRole("button", { name: "Person anlegen" }).click();
 
