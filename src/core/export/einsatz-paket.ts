@@ -8,6 +8,9 @@ import { tagebuchCsv } from "@/tools/einsatztagebuch/export";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { eintraege as eintraegeTabelle } from "@/tools/einsatztagebuch/repository";
 import type { Eintrag } from "@/tools/einsatztagebuch/schema";
+import { markierungenCsv } from "@/tools/karte/export";
+import { markierungenDesEinsatzes } from "@/tools/karte/repository";
+import type { Markierung } from "@/tools/karte/schema";
 import { kraefteCsv } from "@/tools/kraefte/export";
 import { berichtText } from "@/tools/kraefte/logic";
 import { einheitenDesEinsatzes } from "@/tools/kraefte/repository";
@@ -33,20 +36,22 @@ export interface EinsatzDaten {
   richtwerte: Richtwert[];
   suchen: Suche[];
   einheiten: Einheit[];
+  markierungen: Markierung[];
 }
 
 export async function einsatzDatenLaden(db: LagekitDB, einsatzId: string): Promise<EinsatzDaten | null> {
   const einsatz = await db.einsaetze.get(einsatzId);
   if (!einsatz) return null;
-  const [eintraege, personen, aufenthalte, richtwerte, suchen, einheiten] = await Promise.all([
+  const [eintraege, personen, aufenthalte, richtwerte, suchen, einheiten, markierungen] = await Promise.all([
     eintraegeTabelle(db).where("einsatzId").equals(einsatzId).toArray(),
     personenTabelle(db).where("einsatzId").equals(einsatzId).sortBy("name"),
     aufenthalteTabelle(db).where("einsatzId").equals(einsatzId).sortBy("beginn"),
     richtwerteFuerEinsatz(db, einsatzId).then((r) => r.richtwerte),
     suchenTabelle(db).where("einsatzId").equals(einsatzId).toArray(),
     einheitenDesEinsatzes(db, einsatzId),
+    markierungenDesEinsatzes(db, einsatzId),
   ]);
-  return { einsatz, eintraege, personen, aufenthalte, richtwerte, suchen: verlaufSortieren(suchen), einheiten };
+  return { einsatz, eintraege, personen, aufenthalte, richtwerte, suchen: verlaufSortieren(suchen), einheiten, markierungen };
 }
 
 /** Eine Datei, die zusätzlich ins ZIP kommt, z. B. aus einem verknüpften Ordner. */
@@ -183,6 +188,7 @@ export function paketInhalt(
   ];
   if (daten.eintraege.length > 0) eintraege.push({ pfad: "einsatztagebuch.csv", inhalt: tagebuchCsv(daten.eintraege) });
   if (daten.einheiten.length > 0) eintraege.push({ pfad: "kraefte.csv", inhalt: kraefteCsv(daten.einheiten) });
+  if (daten.markierungen.length > 0) eintraege.push({ pfad: "lagekarte.csv", inhalt: markierungenCsv(daten.markierungen) });
   if (daten.aufenthalte.length > 0) {
     eintraege.push({ pfad: "strahlenexposition.csv", inhalt: dosisCsv(daten.personen, daten.aufenthalte, daten.richtwerte, jetzt) });
   }

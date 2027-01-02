@@ -2,6 +2,7 @@ import { APP_VERSION } from "@/core/version";
 import { formatDatumZeit, formatDauer, formatTagZeit, formatZeit, formatZeitAmTag, mehrereTage } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { aufenthaltDosis, formatDosis, formatOdl } from "@/tools/strahlenexposition/logic";
+import { markierungenTabelle } from "@/tools/karte/export";
 import { kraefteTabelle } from "@/tools/kraefte/export";
 import { groesseText } from "@/core/dateien/ordner";
 import { BEWERTUNG_HINWEIS, bewertungText, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
@@ -169,6 +170,7 @@ export function berichtInhalt(daten: EinsatzDaten, optionen: BerichtOptionen = {
     abschnitt(`Einsatztagebuch (${daten.eintraege.length})`, tagebuch(daten)),
   ];
   if (daten.einheiten.length > 0) teile.push(tabelle(kraefteTabelle(daten.einheiten)));
+  if (daten.markierungen.length > 0) teile.push(tabelle(markierungenTabelle(daten.markierungen)));
   if (daten.personen.length > 0) teile.push(abschnitt(`Strahlenexposition (${daten.personen.length} Personen)`, strahlen(daten, jetzt)));
   if (daten.suchen.length > 0) teile.push(abschnitt(`Suchverlauf externe Tools (${daten.suchen.length})`, suchverlauf(daten)));
   if (liste.length > 0) teile.push(abschnitt(`Dateien (${liste.length})`, anhaenge(liste)));

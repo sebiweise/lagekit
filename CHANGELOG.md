@@ -11,6 +11,15 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.18.0] - 2027-01-02
+
+### Neu
+- Eigene Markierungen auf der Karte: Messpunkt, Absperrbereich, Bereitstellungsraum, Gefahrenstelle oder Sonstiges, als Punkt, Kreis mit Radius oder Fläche. Messpunkte können eine Ortsdosisleistung tragen, auch direkt aus der Strahlenexposition übernommen.
+- Markierungen stehen mit UTMREF und Größe unter der Karte, im Einsatzbericht, in der Sicherung und als CSV-Datei bereit und werden in einer gemeinsamen Sitzung abgeglichen.
+
+### Behoben
+- Beschriftungen auf der Karte zeigen Eingaben immer als reinen Text.
+
 ## [0.17.0] - 2027-01-02
 
 ### Neu

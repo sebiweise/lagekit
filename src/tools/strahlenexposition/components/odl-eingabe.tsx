@@ -9,8 +9,9 @@ import { odlEinheitSchema, type OdlEinheit } from "../schema";
 /**
  * ODL-Feld mit Einheitenwahl; die Einheit steht immer ausdrücklich dabei.
  * Liegt in einem Formular mit `FormProvider` und den Feldern `odl` und `odlEinheit`.
+ * `freiwillig`: Das Feld darf leer bleiben.
  */
-export function OdlEingabe({ id }: { id: string }) {
+export function OdlEingabe({ id, freiwillig = false }: { id: string; freiwillig?: boolean }) {
   const { control } = useFormContext<{ odl: string; odlEinheit: OdlEinheit }>();
   return (
     <Controller
@@ -25,7 +26,8 @@ export function OdlEingabe({ id }: { id: string }) {
               id={id}
               inputMode="decimal"
               autoComplete="off"
-              aria-required
+              aria-required={!freiwillig}
+              placeholder={freiwillig ? "leer = nicht gemessen" : undefined}
               aria-invalid={fieldState.invalid}
               className="min-w-0 flex-1"
             />

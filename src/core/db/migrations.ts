@@ -85,6 +85,14 @@ export const migrations: Migration[] = [
       kraefteEinheiten: "id, einsatzId",
     },
   },
+  {
+    version: 9,
+    beschreibung: "Neue Tabelle für eigene Markierungen auf der Lagekarte. Vorhandene Daten bleiben unverändert.",
+    stores: {
+      // Tool Karte (src/tools/karte).
+      kartenMarkierungen: "id, einsatzId",
+    },
+  },
 ];
 
 /** Neueste Schema-Version, die dieser Build mitbringt. */

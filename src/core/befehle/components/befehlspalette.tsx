@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FileText,
   Globe,
+  MapPinPlus,
   MessageSquare,
   Monitor,
   Moon,
@@ -362,6 +363,14 @@ function einsatzBefehle(
       stichworte: ["Kräfte", "Fahrzeug", "Stärke", "Stärkemeldung", "Ankunft"],
       icon: Truck,
       ausfuehren: auftrag("/app/tools/kraefte/", "einheit-neu"),
+    });
+    befehle.push({
+      id: "markierung-neu",
+      text: "Markierung auf der Karte setzen",
+      hinweis: "Messpunkt, Absperrbereich, Bereitstellungsraum oder Gefahrenstelle",
+      stichworte: ["Lagekarte", "Punkt", "Fläche", "Radius", "ODL"],
+      icon: MapPinPlus,
+      ausfuehren: auftrag("/app/tools/karte/", "markierung-neu"),
     });
   }
   befehle.push({
