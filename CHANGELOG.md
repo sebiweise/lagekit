@@ -11,6 +11,12 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.13.0] - 2027-01-02
+
+### Neu
+- Erreicht eine Person 80 % oder 100 % ihres Richtwerts, warnt Lagekit auf jeder Seite, auch wenn gerade das Einsatztagebuch offen ist.
+- Solange jemand im Bereich ist, bleibt der Bildschirm an, wenn der Browser das kann. Abschaltbar in der Dosisüberwachung unter der Übersicht.
+
 ## [0.12.0] - 2027-01-02
 
 ### Neu
