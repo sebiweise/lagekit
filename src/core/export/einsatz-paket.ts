@@ -3,7 +3,7 @@ import type { Einsatz } from "@/core/einsatz/schema";
 import { koordinatenText } from "@/core/standort/standort";
 import { utmref } from "@/core/standort/utmref";
 import { APP_VERSION } from "@/core/version";
-import { formatDatumZeit, formatZeit } from "@/lib/zeit";
+import { datumOrtszeit, formatDatumZeit, formatTagZeit, formatZeit, mehrereTage } from "@/lib/zeit";
 import { tagebuchCsv } from "@/tools/einsatztagebuch/export";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { eintraege as eintraegeTabelle } from "@/tools/einsatztagebuch/repository";
@@ -119,7 +119,8 @@ export function kurzbericht(daten: EinsatzDaten, jetzt: Date = new Date()): stri
       .filter((e) => !ersetzt.has(e.id))
       .slice(-5);
     zeilen.push("", `Einsatztagebuch (${daten.eintraege.length} Einträge, die letzten ${letzte.length}):`);
-    for (const e of letzte) zeilen.push(`${e.nr}. ${formatZeit(e.zeitpunkt)} ${e.art}: ${e.inhalt}`);
+    const mehrtaegig = mehrereTage(daten.eintraege.map((e) => e.zeitpunkt));
+    for (const e of letzte) zeilen.push(`${e.nr}. ${(mehrtaegig ? formatTagZeit : formatZeit)(e.zeitpunkt)} ${e.art}: ${e.inhalt}`);
   }
 
   zeilen.push("", `Erstellt mit Lagekit ${APP_VERSION}`);
@@ -127,7 +128,7 @@ export function kurzbericht(daten: EinsatzDaten, jetzt: Date = new Date()): stri
 }
 
 export function paketDateiname(einsatz: Einsatz, jetzt: Date = new Date(), endung = "zip"): string {
-  return `lagekit-${jetzt.toISOString().slice(0, 10)}-${dateinamenTeil(einsatz.stichwort)}.${endung}`;
+  return `lagekit-${datumOrtszeit(jetzt)}-${dateinamenTeil(einsatz.stichwort)}.${endung}`;
 }
 
 function liesMich(daten: EinsatzDaten, anhaenge: AnhangDatei[], jetzt: Date, dateien: string[]): string {

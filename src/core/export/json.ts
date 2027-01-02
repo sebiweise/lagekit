@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { LagekitDB } from "@/core/db/db";
 import { einsatzSchema, type Einsatz } from "@/core/einsatz/schema";
 import { APP_VERSION } from "@/core/version";
+import { datumOrtszeit } from "@/lib/zeit";
 import { toolTabellen } from "@/tools/registry";
 import type { ToolManifest } from "@/tools/types";
 import { toolRegistry } from "@/tools/registry";
@@ -162,7 +163,7 @@ export async function importieren(
 
 /** Dateiname wie `lagekit-2026-11-14-abc-2.json`. */
 export function exportDateiname(einsaetze: Einsatz[], jetzt: Date = new Date()): string {
-  const datum = jetzt.toISOString().slice(0, 10);
+  const datum = datumOrtszeit(jetzt);
   const teil =
     einsaetze.length === 1 ? einsaetze[0].stichwort : einsaetze.length === 0 ? "leer" : "alle";
   return `lagekit-${datum}-${dateinamenTeil(teil)}.json`;

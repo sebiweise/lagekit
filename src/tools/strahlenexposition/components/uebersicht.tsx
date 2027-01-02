@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDauer, formatZeitAmTag } from "@/lib/zeit";
 import { cn } from "@/lib/utils";
 import {
   ampel,
@@ -67,7 +67,7 @@ export function Uebersicht({
               </span>
               <span className="truncate text-sm text-muted-foreground">
                 {laufend
-                  ? `im Bereich seit ${formatZeit(laufend.beginn)} · ${laufend.ort}${
+                  ? `im Bereich seit ${formatZeitAmTag(laufend.beginn, jetzt)} · ${laufend.ort}${
                       restStunden === 0
                         ? " · Richtwert erreicht"
                         : restStunden !== null && Number.isFinite(restStunden)

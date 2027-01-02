@@ -13,6 +13,7 @@ const nurZeitSekunden = new Intl.DateTimeFormat("de-DE", {
   minute: "2-digit",
   second: "2-digit",
 });
+const tagMonat = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" });
 
 export function formatDatumZeit(iso: string | Date): string {
   return datumZeit.format(new Date(iso));
@@ -20,6 +21,34 @@ export function formatDatumZeit(iso: string | Date): string {
 
 export function formatZeit(iso: string | Date, sekunden = false): string {
   return (sekunden ? nurZeitSekunden : nurZeit).format(new Date(iso));
+}
+
+/** `14.11. 10:30`: kurze Angabe mit Tag, wenn das Jahr klar ist. */
+export function formatTagZeit(iso: string | Date): string {
+  return `${tagMonat.format(new Date(iso))} ${formatZeit(iso)}`;
+}
+
+/** Uhrzeit, mit Tag davor, wenn der Zeitpunkt an einem anderen Kalendertag als `bezug` liegt. */
+export function formatZeitAmTag(iso: string | Date, bezug: string | Date): string {
+  return datumOrtszeit(new Date(iso)) === datumOrtszeit(new Date(bezug)) ? formatZeit(iso) : formatTagZeit(iso);
+}
+
+/** Liegen die Zeitpunkte an mehr als einem Kalendertag (Ortszeit)? Dann reicht die Uhrzeit allein nicht. */
+export function mehrereTage(zeitpunkte: (string | Date)[]): boolean {
+  return new Set(zeitpunkte.map((z) => datumOrtszeit(new Date(z)))).size > 1;
+}
+
+/** Kalendertag in Ortszeit als `2026-11-14`, z. B. für Dateinamen. */
+export function datumOrtszeit(datum: Date): string {
+  return zuDatetimeLocal(datum).slice(0, 10);
+}
+
+/** `14.11.2026 10:30:05` in Ortszeit: So erkennen Excel und LibreOffice die Zelle als Datum mit Uhrzeit. */
+export function formatTabelle(iso: string | Date): string {
+  const d = new Date(iso);
+  const [jahr, monat, tag] = datumOrtszeit(d).split("-");
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${tag}.${monat}.${jahr} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
 /** Wert für `<input type="datetime-local">` in Ortszeit, z. B. `2026-11-14T15:30`. */

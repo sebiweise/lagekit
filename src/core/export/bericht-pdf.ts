@@ -1,7 +1,7 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { groesseText } from "@/core/dateien/ordner";
 import { APP_VERSION } from "@/core/version";
-import { formatDatumZeit, formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDatumZeit, formatDauer, formatTagZeit, formatZeit, formatZeitAmTag, mehrereTage } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { aufenthaltDosis, formatDosis, formatOdl } from "@/tools/strahlenexposition/logic";
 import { AMPEL_TEXT, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
@@ -271,6 +271,7 @@ export async function berichtPdf(
   } else {
     const nachId = new Map(daten.eintraege.map((e) => [e.id, e]));
     const ersetzt = korrekturen(daten.eintraege);
+    const mehrtaegig = mehrereTage(daten.eintraege.map((e) => e.zeitpunkt));
     s.tabelle(
       [
         { titel: "Nr.", anteil: 4 },
@@ -287,7 +288,7 @@ export async function berichtPdf(
         return {
           zellen: [
             { text: String(e.nr) },
-            { text: formatZeit(e.zeitpunkt) },
+            { text: (mehrtaegig ? formatTagZeit : formatZeit)(e.zeitpunkt) },
             { text: e.art },
             { text: e.von || e.an ? `${e.von || "?"} -> ${e.an || "?"}` : "" },
             { text: e.inhalt, durchgestrichen: Boolean(durch), klein: hinweise.join(" ") || undefined },
@@ -346,7 +347,7 @@ export async function berichtPdf(
                 { text: name.get(a.personId) ?? "?" },
                 { text: a.ort },
                 { text: formatDatumZeit(a.beginn) },
-                { text: a.ende ? formatZeit(a.ende) : `läuft (Stand ${formatZeit(jetzt)})` },
+                { text: a.ende ? formatZeitAmTag(a.ende, a.beginn) : `läuft (Stand ${formatZeitAmTag(jetzt, a.beginn)})` },
                 { text: formatDauer(b.dauerH * 60) },
                 { text: formatOdl(a.odl, a.odlEinheit) },
                 { text: formatDosis(b.dosisMsv) },

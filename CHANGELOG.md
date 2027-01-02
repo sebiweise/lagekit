@@ -11,6 +11,15 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.11.5] - 2027-01-02
+
+### Geändert
+- Dauert ein Einsatz über Mitternacht, zeigen Einsatztagebuch, Druck, Bericht, PDF, Mailtext und Dosisnachweis den Tag zur Uhrzeit.
+- CSV-Dateien enthalten Datum und Uhrzeit in Ortszeit (`14.11.2026 10:30:05`), sodass Excel und LibreOffice sie als Datum lesen. Wer die Dateien maschinell auswertet, muss das neue Format beachten.
+
+### Behoben
+- Dateinamen von Sicherung, ZIP, Bericht und CSV tragen kurz nach Mitternacht nicht mehr das Datum von gestern.
+
 ## [0.11.0] - 2026-12-19
 
 ### Neu
