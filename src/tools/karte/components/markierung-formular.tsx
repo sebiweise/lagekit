@@ -14,8 +14,8 @@ import { getDb } from "@/core/db/db";
 import { fehlerText } from "@/lib/formular";
 import { zahlLesen } from "@/lib/zahl";
 import { formatZeit, zuDatetimeLocal } from "@/lib/zeit";
+import { OdlEingabe } from "@/tools/strahlenexposition/components/odl-eingabe";
 import { formatOdl } from "@/tools/strahlenexposition/logic";
-import { odlEinheitSchema } from "@/tools/strahlenexposition/schema";
 import { useOdlWerte } from "../hooks";
 import { ART, FORM_TEXT, groesseText, lageText, namensvorschlag } from "../logic";
 import { markierungAendern, markierungAnlegen } from "../repository";
@@ -186,32 +186,7 @@ export function MarkierungFormular({
           <TextFeld name="bezeichnung" label="Bezeichnung *" />
           {art === "messpunkt" && (
             <>
-              <Controller
-                name="odl"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="mk-odl">Ortsdosisleistung (ODL)</FieldLabel>
-                    <div className="flex gap-2">
-                      <Input {...field} id="mk-odl" inputMode="decimal" autoComplete="off" aria-invalid={fieldState.invalid} className="min-w-0 flex-1" placeholder="leer = nicht gemessen" />
-                      <Controller
-                        name="odlEinheit"
-                        control={control}
-                        render={({ field: einheit }) => (
-                          <NativeSelect {...einheit} aria-label="Einheit der ODL" className="w-28">
-                            {odlEinheitSchema.options.map((e) => (
-                              <NativeSelectOption key={e} value={e}>
-                                {e}
-                              </NativeSelectOption>
-                            ))}
-                          </NativeSelect>
-                        )}
-                      />
-                    </div>
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
+              <OdlEingabe id="mk-odl" freiwillig />
               <TextFeld name="gemessenAm" label="Gemessen am" type="datetime-local" />
               {werte && werte.length > 0 && (
                 <Field>
