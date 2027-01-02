@@ -10,7 +10,9 @@ import {
   einsatzLoeschen,
   einsatzOrtSetzen,
   einsatzWiederOeffnen,
+  offeneVorgaenge,
 } from "./repository";
+import { aufenthalte, aufenthaltStarten, personAnlegen } from "@/tools/strahlenexposition/repository";
 import { eintraege, verfasserSpeichern } from "@/tools/einsatztagebuch/repository";
 
 let db: LagekitDB;
@@ -81,6 +83,27 @@ describe("Abschließen und Wiederöffnen", () => {
 
     const offen = await einsatzWiederOeffnen(db, einsatz.id, new Date("2026-11-14T13:00:00Z"));
     expect(offen).toMatchObject({ status: "aktiv", ende: null });
+  });
+
+  it("nennt laufende Aufenthalte und beendet sie mit dem Einsatz, andere Einsätze nicht", async () => {
+    neueDb();
+    const beginn = new Date("2026-11-14T08:00:00Z");
+    const starten = async (stichwort: string, name: string) => {
+      const einsatz = await einsatzAnlegen(db, { stichwort }, beginn);
+      const person = await personAnlegen(db, { einsatzId: einsatz.id, name });
+      const [aufenthalt] = await aufenthaltStarten(db, [person.id], { ort: "Halle 3", odl: 1, odlEinheit: "mSv/h" }, beginn);
+      return { einsatz, aufenthalt };
+    };
+    const a = await starten("ABC 2", "Meier");
+    const b = await starten("Übung", "Schulz");
+
+    expect(await offeneVorgaenge(db, a.einsatz.id)).toEqual([expect.stringMatching(/^Meier: im Bereich „Halle 3“ seit /)]);
+
+    const ende = new Date("2026-11-14T09:00:00Z");
+    await einsatzAbschliessen(db, a.einsatz.id, ende);
+    expect((await aufenthalte(db).get(a.aufenthalt.id))?.ende).toBe(ende.toISOString());
+    expect(await offeneVorgaenge(db, a.einsatz.id)).toEqual([]);
+    expect((await aufenthalte(db).get(b.aufenthalt.id))?.ende).toBeNull();
   });
 
   it("meldet einen unbekannten Einsatz", async () => {

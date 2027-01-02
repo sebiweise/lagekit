@@ -80,6 +80,18 @@ export function massgeblicheDosis(aufenthalte: Aufenthalt[], jetzt: Date): numbe
 }
 
 /**
+ * Aufenthalte, die sich zeitlich mit einem anderen derselben Person überschneiden, in der
+ * Reihenfolge ihres Beginns. Die Zeit zählt dort doppelt; meist ist ein Nachtrag falsch.
+ * Erwartet die Aufenthalte einer Person. Laufende Aufenthalte reichen bis `jetzt`.
+ */
+export function ueberschneidungen(aufenthalte: Aufenthalt[], jetzt: Date): Aufenthalt[] {
+  const spannen = aufenthalte
+    .map((a) => ({ a, von: new Date(a.beginn).getTime(), bis: a.ende ? new Date(a.ende).getTime() : jetzt.getTime() }))
+    .sort((x, y) => x.von - y.von);
+  return spannen.filter((x) => spannen.some((y) => y !== x && x.von < y.bis && y.von < x.bis)).map((x) => x.a);
+}
+
+/**
  * Ampel gegen einen Richtwert: Rot ab Erreichen des Richtwerts,
  * Gelb ab `WARN_ANTEIL` des Richtwerts, sonst Grün.
  * Erwartet die maßgebliche Dosis (`massgeblicheDosis`).

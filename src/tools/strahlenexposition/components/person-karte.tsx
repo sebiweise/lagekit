@@ -16,10 +16,9 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getDb } from "@/core/db/db";
-import { formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDauer, formatZeitAmTag } from "@/lib/zeit";
 import {
   ampel,
   aufenthaltDosis,
@@ -32,10 +31,10 @@ import {
   rechenweg,
   restdosis,
   richtwertErreichtUm,
+  ueberschneidungen,
 } from "../logic";
 import {
   aufenthaltLoeschen,
-  personAendern,
   personLoeschen,
 } from "../repository";
 import type { Aufenthalt, Person, Richtwert } from "../schema";
@@ -44,16 +43,20 @@ import { DosimeterFeld } from "./dosimeter-feld";
 import { AufenthaltBeenden } from "./aufenthalt-beenden";
 import { AufenthaltNachtragen } from "./aufenthalt-nachtragen";
 import { AufenthaltStart } from "./aufenthalt-start";
+import { PersonFormular } from "./person-formular";
 
 export function PersonKarte({
   person,
   aufenthalte,
   richtwerte,
+  trupps,
   jetzt,
 }: {
   person: Person;
   aufenthalte: Aufenthalt[];
   richtwerte: Richtwert[];
+  /** Vorhandene Trupps als Vorschläge beim Bearbeiten. */
+  trupps: string[];
   jetzt: Date;
 }) {
   const db = getDb();
@@ -64,6 +67,7 @@ export function PersonKarte({
   const massgeblich = massgeblicheDosis(aufenthalte, jetzt);
   const zustand = ampel(massgeblich, richtwert.grenzeMsv);
   const rest = restdosis(massgeblich, richtwert.grenzeMsv);
+  const doppelt = ueberschneidungen(aufenthalte, jetzt);
   return (
     <Card id={`person-${person.id}`} data-testid="person-karte" data-person={person.name} className="scroll-mt-32">
       <CardHeader>
@@ -94,6 +98,12 @@ export function PersonKarte({
         ) : (
           <AufenthaltStart idPrefix={`start-${person.id}`} personIds={[person.id]} beschriftung="Aufenthalt starten" />
         )}
+        {doppelt.length > 0 && (
+          <p role="status" className="rounded-md border border-warn bg-warn/10 p-3 text-sm" data-testid="ueberschneidung">
+            Aufenthalte überschneiden sich: {doppelt.map((a) => `${a.ort} ab ${formatZeitAmTag(a.beginn, jetzt)}`).join(", ")}. Die Zeit zählt
+            dort doppelt. Bitte prüfen und den falschen Aufenthalt löschen.
+          </p>
+        )}
         {aufenthalte.length > 0 && <AufenthaltTabelle aufenthalte={aufenthalte} jetzt={jetzt} />}
         <Collapsible className="rounded-md border px-3 py-1">
           <CollapsibleZeile className="font-medium">Aufenthalt nachtragen</CollapsibleZeile>
@@ -104,23 +114,10 @@ export function PersonKarte({
           </CollapsibleContent>
         </Collapsible>
         <Collapsible className="rounded-md border px-3 py-1">
-          <CollapsibleZeile className="font-medium">Richtwert ändern oder Person löschen</CollapsibleZeile>
+          <CollapsibleZeile className="font-medium">Person bearbeiten oder löschen</CollapsibleZeile>
           <CollapsibleContent className="pb-2">
             <div className="mt-3 flex flex-col gap-3">
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                Richtwert
-                <NativeSelect
-                  className="w-full max-w-full sm:max-w-md"
-                  value={person.richtwertId}
-                  onChange={(e) => void personAendern(db, person.id, { richtwertId: e.target.value })}
-                >
-                  {richtwerte.map((r) => (
-                    <NativeSelectOption key={r.id} value={r.id}>
-                      {r.bezeichnung} ({r.grenzeMsv} mSv)
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelect>
-              </label>
+              <PersonFormular person={person} einsatzId={person.einsatzId} richtwerte={richtwerte} trupps={trupps} />
               {richtwert.hinweis && <p className="text-sm text-muted-foreground">{richtwert.hinweis}</p>}
               <AlertDialog>
                 <AlertDialogTrigger render={<Button variant="outline" className="w-fit" />}>
@@ -180,7 +177,7 @@ function LaufenderAufenthalt({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">
-            Laufender Aufenthalt seit {formatZeit(aufenthalt.beginn)} · {aufenthalt.ort} ·{" "}
+            Laufender Aufenthalt seit {formatZeitAmTag(aufenthalt.beginn, jetzt)} · {aufenthalt.ort} ·{" "}
             {formatOdl(aufenthalt.odl, aufenthalt.odlEinheit)}
           </p>
           <p className="font-mono text-3xl font-semibold tabular-nums" data-testid="laufende-dosis">
@@ -208,7 +205,7 @@ function LaufenderAufenthalt({
         {restStunden === 0
           ? "Richtwert erreicht: Bereich sofort verlassen."
           : Number.isFinite(restStunden)
-            ? `Verbleibende Zeit bis zum Richtwert: ${formatDauer(restStunden * 60)} (um ${formatZeit(erreicht!)} Uhr)`
+            ? `Verbleibende Zeit bis zum Richtwert: ${formatDauer(restStunden * 60)} (um ${formatZeitAmTag(erreicht!, jetzt)} Uhr)`
             : "Keine Dosisleistung: keine Zeitbegrenzung."}
       </p>
     </div>
@@ -256,8 +253,8 @@ function AufenthaltZeile({ aufenthalt, jetzt }: { aufenthalt: Aufenthalt; jetzt:
   return (
     <TableRow className="border-b align-top" data-testid="aufenthalt-zeile">
       <TableCell className="py-2 pr-3">{aufenthalt.ort}</TableCell>
-      <TableCell className="py-2 pr-3 tabular-nums">{formatZeit(aufenthalt.beginn)}</TableCell>
-      <TableCell className="py-2 pr-3 tabular-nums">{aufenthalt.ende ? formatZeit(aufenthalt.ende) : "läuft"}</TableCell>
+      <TableCell className="py-2 pr-3 tabular-nums">{formatZeitAmTag(aufenthalt.beginn, jetzt)}</TableCell>
+      <TableCell className="py-2 pr-3 tabular-nums">{aufenthalt.ende ? formatZeitAmTag(aufenthalt.ende, aufenthalt.beginn) : "läuft"}</TableCell>
       <TableCell className="py-2 pr-3 tabular-nums">{formatDauer(b.dauerH * 60)}</TableCell>
       <TableCell className="py-2 pr-3 tabular-nums">{formatOdl(aufenthalt.odl, aufenthalt.odlEinheit)}</TableCell>
       <TableCell className="py-2 pr-3">
@@ -283,7 +280,7 @@ function AufenthaltBlock({ aufenthalt, jetzt }: { aufenthalt: Aufenthalt; jetzt:
         <span className="shrink-0 font-mono text-lg font-semibold tabular-nums">{formatDosis(b.dosisMsv)}</span>
       </div>
       <p className="text-sm text-muted-foreground tabular-nums">
-        {formatZeit(aufenthalt.beginn)}–{aufenthalt.ende ? formatZeit(aufenthalt.ende) : "läuft"} ·{" "}
+        {formatZeitAmTag(aufenthalt.beginn, jetzt)}–{aufenthalt.ende ? formatZeitAmTag(aufenthalt.ende, aufenthalt.beginn) : "läuft"} ·{" "}
         {formatDauer(b.dauerH * 60)} · {formatOdl(aufenthalt.odl, aufenthalt.odlEinheit)}
       </p>
       <p className="font-mono text-xs break-words text-muted-foreground">{rechenweg(b)}</p>

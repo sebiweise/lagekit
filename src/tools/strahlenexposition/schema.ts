@@ -82,7 +82,12 @@ export const aufenthaltNachtragenFormularSchema = aufenthaltStartFormularSchema
     ende: zeitpunktText("Bitte das Ende angeben."),
     dosimeterMsv: dosimeterText,
   })
-  .refine((a) => a.ende >= a.beginn, { message: "Ende liegt vor dem Beginn.", path: ["ende"] });
+  .refine((a) => a.ende >= a.beginn, { message: "Ende liegt vor dem Beginn.", path: ["ende"] })
+  // Eine Minute Spielraum: Das Feld kennt nur volle Minuten.
+  .refine((a) => new Date(a.ende).getTime() <= Date.now() + 60_000, {
+    message: "Ende liegt in der Zukunft. Für laufende Aufenthalte „Aufenthalt starten“ nutzen.",
+    path: ["ende"],
+  });
 export type AufenthaltNachtragenFormularWerte = z.input<typeof aufenthaltNachtragenFormularSchema>;
 
 export const richtwerteFormularSchema = z.object({
