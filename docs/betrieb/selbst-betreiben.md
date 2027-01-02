@@ -55,7 +55,7 @@ Der Browser speichert Einsätze, Tagebuch und Einstellungen je Adresse (Ursprung
 1. Eine laufende Sitzung „Gemeinsam arbeiten“ vorher beenden bzw. vollständig abgleichen: Änderungen, die ein Gast noch nicht an den Host gesendet hat, sind nicht in der Sicherung.
 2. In der alten Installation unter **Einsatz → Sicherung und Gerätewechsel** auf **Alles sichern (JSON)** tippen. Die Datei enthält alle Einsätze mit allen Tool-Daten.
 3. Die neue Adresse öffnen, bei Bedarf als App installieren, und dort unter **Einsatz** auf **Sicherung importieren** tippen. Vorhandene Daten werden ergänzt, nicht gelöscht.
-4. Einstellungen, die nur auf dem Gerät liegen, neu setzen: verknüpfte Ordner (Dateien), Richtwerte der Strahlenexposition, Verfasser im Tagebuch, eigene Angaben für „Gemeinsam arbeiten“ (Name, Funktion, Fahrzeug), Mail-Empfänger, Aufteilung des Arbeitsbereichs, Farbschema und den aktiven Einsatz.
+4. Einstellungen, die nur auf dem Gerät liegen, neu setzen: verknüpfte Ordner (Dateien), Richtwerte der Strahlenexposition für neue Einsätze, Verfasser im Tagebuch, eigene Angaben für „Gemeinsam arbeiten“ (Name, Funktion, Fahrzeug), Mail-Empfänger, Aufteilung des Arbeitsbereichs, Farbschema und den aktiven Einsatz.
 5. Erst wenn alles da ist, die alte App deinstallieren.
 
 „Gemeinsam arbeiten“ ersetzt die Sicherung nicht: Eine Sitzung überträgt nur ihren einen Einsatz und keine Geräteeinstellungen.

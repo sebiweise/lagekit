@@ -13,7 +13,7 @@ import { AKTUELLE_VERSION } from "@/core/aenderungen/aktuell";
 import { updateUebersicht } from "@/core/aenderungen/version-info";
 import { pwa, type PwaZustand } from "@/core/pwa/update";
 import { ampel, massgeblicheDosis, type Ampel } from "@/tools/strahlenexposition/logic";
-import { aufenthalte, personen, richtwerteLesen } from "@/tools/strahlenexposition/repository";
+import { aufenthalte, personen, richtwerteFuerEinsatz } from "@/tools/strahlenexposition/repository";
 import type { Aufenthalt, Person, Richtwert } from "@/tools/strahlenexposition/schema";
 import { dosisMeldung, tagebuchMeldung, updateMeldung, type DosisStand } from "./texte";
 import { benachrichtigen, type BenachrichtigungEingabe } from "./verlauf";
@@ -194,7 +194,7 @@ export function dosisBeobachten(db: LagekitDB, melden: Melden = benachrichtigen)
     const [p, a, richtwerte] = await Promise.all([
       personen(db).where("einsatzId").equals(einsatzId).toArray(),
       aufenthalte(db).where("einsatzId").equals(einsatzId).toArray(),
-      richtwerteLesen(db),
+      richtwerteFuerEinsatz(db, einsatzId).then((r) => r.richtwerte),
     ]);
     return { personen: p, aufenthalte: a, richtwerte };
   }).subscribe({

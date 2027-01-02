@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { LagekitDB } from "@/core/db/db";
 import { einsatzSchema, type Einsatz } from "@/core/einsatz/schema";
+import { einsatzWerteSammeln, einsatzWerteSchema, einsatzWerteUebernehmen } from "@/core/einsatz/werte-abgleich";
 import { APP_VERSION } from "@/core/version";
 import { datumOrtszeit } from "@/lib/zeit";
 import type { EinsatzbezogeneZeile, ToolManifest } from "@/tools/types";
@@ -23,6 +24,8 @@ export const exportDateiSchema = z.object({
   einsaetze: z.array(einsatzSchema),
   /** Tool-Tabellen nach Tabellenname, z. B. `{ "dosisPersonen": [...] }`. */
   tabellen: z.record(z.string(), z.array(zeileSchema)),
+  /** Werte der Tools je Einsatz-Id, z. B. Richtwerte; fehlt in Dateien vor 0.15.0. */
+  einsatzWerte: z.record(z.string(), einsatzWerteSchema).optional(),
 });
 
 export type ExportDatei = z.infer<typeof exportDateiSchema>;
@@ -43,6 +46,9 @@ export async function exportErstellen(
     tabellen[name] = await db.table(name).where("einsatzId").anyOf(ids).toArray();
   }
 
+  const einsatzWerte: ExportDatei["einsatzWerte"] = {};
+  for (const id of ids) einsatzWerte[id] = await einsatzWerteSammeln(db, id);
+
   return {
     format: EXPORT_FORMAT,
     formatVersion: EXPORT_FORMAT_VERSION,
@@ -50,6 +56,7 @@ export async function exportErstellen(
     exportiertAm: jetzt.toISOString(),
     einsaetze,
     tabellen,
+    einsatzWerte,
   };
 }
 
@@ -140,11 +147,13 @@ export async function importieren(
   const abgleich = abgleichFunktionen(optionen.tools);
   const schonHier = new Set<string>();
   const tabellen = zeilenJeTabelle.map(({ name }) => db.table(name));
-  await db.transaction("rw", [db.einsaetze, ...tabellen], async () => {
+  await db.transaction("rw", [db.einsaetze, db.einstellungen, ...tabellen], async () => {
     for (const einsatz of datei.einsaetze) {
       const vorhanden = await db.einsaetze.get(einsatz.id);
       if (!vorhanden) {
         await db.einsaetze.add(einsatz);
+        // Andere Richtwerte als hier gelten nur für diesen Einsatz; ein vorhandener behält seine.
+        await einsatzWerteUebernehmen(db, einsatz.id, datei.einsatzWerte?.[einsatz.id] ?? {}, { nurAbweichende: true });
         ergebnis.einsaetzeNeu++;
         continue;
       }

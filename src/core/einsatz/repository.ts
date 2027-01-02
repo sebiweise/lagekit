@@ -2,6 +2,7 @@ import type { LagekitDB } from "@/core/db/db";
 import { toolRegistry, toolTabellen } from "@/tools/registry";
 import { eintraege, eintragHinzufuegen, verfasserLesen } from "@/tools/einsatztagebuch/repository";
 import { aenderungenBeschreiben } from "./logic";
+import { einsatzWerteLoeschen } from "./werte";
 import {
   einsatzAenderungSchema,
   einsatzSchema,
@@ -140,6 +141,7 @@ export async function einsatzLoeschen(db: LagekitDB, id: string): Promise<void> 
   const tabellen = toolTabellen().map((t) => db.table(t.name));
   await db.transaction("rw", [db.einsaetze, db.einstellungen, db.ordner, ...tabellen], async () => {
     for (const tabelle of [...tabellen, db.ordner]) await tabelle.where("einsatzId").equals(id).delete();
+    await einsatzWerteLoeschen(db, id);
     await db.einsaetze.delete(id);
     if ((await aktiverEinsatzId(db)) === id) await db.einstellungen.delete(AKTIVER_EINSATZ);
   });

@@ -1,6 +1,8 @@
+import { liveQuery } from "dexie";
 import type { LagekitDB } from "@/core/db/db";
 import { aktivenEinsatzSetzen } from "@/core/einsatz/repository";
 import type { Einsatz } from "@/core/einsatz/schema";
+import { einsatzWerteSammeln, einsatzWerteUebernehmen } from "@/core/einsatz/werte-abgleich";
 import { ablage, type GastAblage, type HostAblage } from "./ablage";
 import { AbgleichFehler, aenderungenAnwenden, standAnwenden, standErstellen } from "./daten";
 import { aenderungenBeobachten } from "./erfassung";
@@ -112,7 +114,29 @@ export class HostSitzung extends Beobachtbar {
       // Wer den Einsatz auf dem Host löscht, beendet die Sitzung; die Gäste behalten ihre Kopie.
       () => this.beenden("Der Einsatz wurde auf dem Host gelöscht."),
     );
+    const werte = this.werteBeobachten();
+    const tabellen = this.abmelden;
+    this.abmelden = () => {
+      tabellen();
+      werte();
+    };
     void this.speichern();
+  }
+
+  /** Ändert der Host z. B. Richtwerte, bekommen die Gäste sie sofort; beim Verbinden stehen sie im Stand. */
+  private werteBeobachten(): () => void {
+    let zuletzt: string | null = null;
+    const abo = liveQuery(() => einsatzWerteSammeln(this.db, this.einsatz.id)).subscribe({
+      next: (werte) => {
+        const text = JSON.stringify(werte);
+        if (zuletzt !== null && zuletzt !== text) {
+          for (const g of this.verbunden) g.verbindung?.senden({ typ: "werte", werte });
+        }
+        zuletzt = text;
+      },
+      error: (e) => console.warn("Lagekit: Richtwerte nicht an die Geräte verteilt", e),
+    });
+    return () => abo.unsubscribe();
   }
 
   private speichern() {
@@ -633,6 +657,9 @@ export class GastSitzung extends Beobachtbar {
         } catch (e) {
           console.warn("Lagekit: Änderung des Hosts nicht übernommen", e);
         }
+        return;
+      case "werte":
+        if (this.einsatz) await einsatzWerteUebernehmen(this.db, this.einsatz.id, n.werte);
         return;
       case "teilnehmer":
         this.teilnehmer = n.liste;
