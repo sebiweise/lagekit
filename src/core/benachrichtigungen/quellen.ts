@@ -3,20 +3,21 @@
 
 import { liveQuery, type Transaction } from "dexie";
 import type { LagekitDB } from "@/core/db/db";
-import { aktiverEinsatzId } from "@/core/einsatz/repository";
+import { aktiverEinsatz, aktiverEinsatzId } from "@/core/einsatz/repository";
 import { istFernTransaktion } from "@/core/sync/daten";
 import { sitzungen, type Sitzung } from "@/core/sync/sitzung";
 import type { Teilnehmer } from "@/core/sync/protokoll";
-import { eintraege } from "@/tools/einsatztagebuch/repository";
+import { eintraege, offeneWiedervorlagen } from "@/tools/einsatztagebuch/repository";
 import type { Eintrag } from "@/tools/einsatztagebuch/schema";
+import { WiedervorlagenAbgleich, type Wiedervorlage } from "@/tools/einsatztagebuch/wiedervorlagen";
 import { AKTUELLE_VERSION } from "@/core/aenderungen/aktuell";
 import { updateUebersicht } from "@/core/aenderungen/version-info";
 import { pwa, type PwaZustand } from "@/core/pwa/update";
 import { ampel, massgeblicheDosis, type Ampel } from "@/tools/strahlenexposition/logic";
 import { aufenthalte, personen, richtwerteFuerEinsatz } from "@/tools/strahlenexposition/repository";
 import type { Aufenthalt, Person, Richtwert } from "@/tools/strahlenexposition/schema";
-import { dosisMeldung, tagebuchMeldung, updateMeldung, type DosisStand } from "./texte";
-import { benachrichtigen, type BenachrichtigungEingabe } from "./verlauf";
+import { dosisMeldung, tagebuchMeldung, updateMeldung, wiedervorlageKennung, wiedervorlageMeldung, type DosisStand } from "./texte";
+import { benachrichtigen, zurueckziehen, type BenachrichtigungEingabe } from "./verlauf";
 
 /** Wartezeit, damit Einträge aus einem Abgleich zu einer Meldung werden. */
 export const SAMMEL_WARTEZEIT_MS = 400;
@@ -99,6 +100,58 @@ export function tagebuchBeobachten(db: LagekitDB, melden: Melden = benachrichtig
     tabelle.hook("creating").unsubscribe(erfassen);
     if (timer) clearTimeout(timer);
     kanal?.close();
+  };
+}
+
+/** So oft wird geprüft, ob eine Wiedervorlage fällig ist. */
+export const WIEDERVORLAGE_TAKT_MS = 1000;
+const WIEDERVORLAGE_GEMELDET = "lagekit.wiedervorlagen-gemeldet";
+
+/**
+ * Erinnert auf jeder Seite an fällige Wiedervorlagen des aktiven, laufenden Einsatzes, auch
+ * an solche von anderen Geräten der Sitzung. Im Hintergrund wartet die Erinnerung, bis der
+ * Tab wieder sichtbar ist: Eine Einblendung sähe dort niemand.
+ */
+export function wiedervorlagenBeobachten(db: LagekitDB, melden: Melden = benachrichtigen): () => void {
+  let abgleich: WiedervorlagenAbgleich;
+  try {
+    abgleich = WiedervorlagenAbgleich.ausText(sessionStorage.getItem(WIEDERVORLAGE_GEMELDET));
+  } catch {
+    abgleich = new WiedervorlagenAbgleich();
+  }
+  let liste: Wiedervorlage[] | null = null;
+
+  const pruefen = () => {
+    if (!liste) return;
+    const jetzt = new Date();
+    const weg = abgleich.erledigte(liste, jetzt);
+    for (const id of weg) zurueckziehen(wiedervorlageKennung(id));
+    const verdeckt = typeof document !== "undefined" && document.visibilityState === "hidden";
+    const faellig = verdeckt ? [] : abgleich.faellige(liste, jetzt);
+    if (faellig.length === 0 && weg.length === 0) return;
+    for (const w of faellig) melden(wiedervorlageMeldung(w, jetzt));
+    try {
+      sessionStorage.setItem(WIEDERVORLAGE_GEMELDET, abgleich.alsText());
+    } catch {
+      // ohne Speicher wird höchstens nach dem Neuladen erneut erinnert
+    }
+  };
+
+  const abo = liveQuery(async () => {
+    const einsatz = await aktiverEinsatz(db);
+    return einsatz?.status === "aktiv" ? offeneWiedervorlagen(db, einsatz.id) : [];
+  }).subscribe({
+    next: (neu) => {
+      liste = neu;
+      pruefen();
+    },
+    error: () => undefined,
+  });
+  const takt = setInterval(pruefen, WIEDERVORLAGE_TAKT_MS);
+
+  return () => {
+    abo.unsubscribe();
+    clearInterval(takt);
   };
 }
 

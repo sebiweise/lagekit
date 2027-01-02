@@ -2,14 +2,15 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { FolderOpen, NotebookPen, Radiation, RefreshCw, Users, type LucideIcon } from "lucide-react";
+import { AlarmClock, FolderOpen, NotebookPen, Radiation, RefreshCw, Users, type LucideIcon } from "lucide-react";
 import { toast, Toaster } from "@/components/ui/toast";
 import { getDb } from "@/core/db/db";
-import { dosisBeobachten, sitzungBeobachten, tagebuchBeobachten, updateBeobachten } from "../quellen";
+import { dosisBeobachten, sitzungBeobachten, tagebuchBeobachten, updateBeobachten, wiedervorlagenBeobachten } from "../quellen";
 import { anzeigeSetzen, type BenachrichtigungArt } from "../verlauf";
 
 export const ART_ICON: Record<BenachrichtigungArt, LucideIcon> = {
   tagebuch: NotebookPen,
+  wiedervorlage: AlarmClock,
   dosis: Radiation,
   dateien: FolderOpen,
   update: RefreshCw,
@@ -21,7 +22,7 @@ const DAUER_MS = 6000;
 
 /**
  * Einmal im Layout: verbindet den Verlauf mit den Einblendungen und startet die
- * Beobachter für Tagebuch, Dosis, Gemeinsam-Sitzung und Updates. Neue Dateien meldet
+ * Beobachter für Tagebuch, Wiedervorlagen, Dosis, Gemeinsam-Sitzung und Updates. Neue Dateien meldet
  * die Ordner-Überwachung selbst.
  */
 export function Benachrichtigungen() {
@@ -38,8 +39,14 @@ export function Benachrichtigungen() {
         timeout: wichtig ? 0 : DAUER_MS,
         data: { icon: ART_ICON[b.art], href: b.href, linkText: b.linkText },
       });
-    });
-    const stopp = [tagebuchBeobachten(getDb()), dosisBeobachten(getDb()), sitzungBeobachten(), updateBeobachten()];
+    }, (id) => toast.close(id));
+    const stopp = [
+      tagebuchBeobachten(getDb()),
+      wiedervorlagenBeobachten(getDb()),
+      dosisBeobachten(getDb()),
+      sitzungBeobachten(),
+      updateBeobachten(),
+    ];
     return () => {
       anzeigeSetzen(null);
       for (const s of stopp) s();

@@ -90,7 +90,7 @@ function EinsatzEintrag({
   const [offen, setOffen] = useState<string[]>([]);
   const [rueckfrage, setRueckfrage] = useState(false);
 
-  /** Ohne laufende Vorgänge sofort; sonst erst zeigen, wer noch im Bereich ist. */
+  /** Ohne laufende Vorgänge sofort; sonst erst zeigen, was noch offen ist. */
   async function abschliessen() {
     const laufend = await offeneVorgaenge(db, einsatz.id);
     if (laufend.length > 0) {
