@@ -31,3 +31,16 @@ export function useAufenthalte(einsatzId: string | undefined) {
 export function useRichtwerte() {
   return useLiveQuery(() => richtwerteLesen(getDb()), []);
 }
+
+/** Personen und Aufenthalte aller Einsätze auf diesem Gerät mit den Stichwörtern, für die Jahressumme. */
+export function useAlleEinsaetze() {
+  return useLiveQuery(async () => {
+    const db = getDb();
+    const [alle, zeiten, einsaetze] = await Promise.all([
+      personen(db).toArray(),
+      aufenthalte(db).toArray(),
+      db.einsaetze.toArray(),
+    ]);
+    return { personen: alle, aufenthalte: zeiten, stichwort: new Map(einsaetze.map((e) => [e.id, e.stichwort])) };
+  }, []);
+}
