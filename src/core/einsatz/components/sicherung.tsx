@@ -36,6 +36,7 @@ export function Sicherung() {
           ergebnis.zeilenNeu,
         ),
       ];
+      if (ergebnis.zeilenAngepasst > 0) texte.push(t.sicherung.importAngepasst(ergebnis.zeilenAngepasst));
       if (ergebnis.unbekannteTabellen.length > 0) {
         texte.push(t.sicherung.importUnbekannt(ergebnis.unbekannteTabellen.join(", ")));
       }

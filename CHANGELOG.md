@@ -11,6 +11,13 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.11.4] - 2027-01-02
+
+### Behoben
+
+- Einsatztagebuch beim Import: Wurde ein Einsatz auf zwei Geräten getrennt weitergeführt, konnten nach dem Einlesen der Sicherung mehrere Einträge dieselbe laufende Nummer haben. Jetzt bekommt der hinzukommende Eintrag die nächste freie Nummer, und die App sagt, wie viele Einträge das betrifft.
+- Einsatztagebuch beim gemeinsamen Arbeiten: Der Host nimmt zu vorhandenen Einträgen keine Änderungen und Löschungen von anderen Geräten mehr an. Korrekturen gehen wie bisher als neuer Eintrag.
+
 ## [0.11.3] - 2027-01-02
 
 ### Geändert
