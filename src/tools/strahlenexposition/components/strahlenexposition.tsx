@@ -2,19 +2,18 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Download, Printer, Square, UserPlus, X } from "lucide-react";
+import { Download, Printer, UserPlus, X } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleZeile } from "@/components/ui/collapsible";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getDb } from "@/core/db/db";
 import { useAktiverEinsatz } from "@/core/einsatz/hooks";
 import { csvHerunterladen } from "@/core/export/download";
 import { useJetzt } from "@/lib/use-jetzt";
 import { dosisCsv, dosisCsvDateiname } from "../export";
 import { useAufenthalte, usePersonen, useRichtwerte } from "../hooks";
-import { gesamtdosis } from "../logic";
-import { aufenthaltBeenden } from "../repository";
+import { massgeblicheDosis } from "../logic";
 import type { Aufenthalt, Person } from "../schema";
+import { AufenthaltBeenden } from "./aufenthalt-beenden";
 import { AufenthaltNachtragen } from "./aufenthalt-nachtragen";
 import { AufenthaltStart } from "./aufenthalt-start";
 import { PersonFormular } from "./person-formular";
@@ -93,9 +92,7 @@ export function Strahlenexposition() {
                   )}
                   {laufendeIds.length > 0 && (
                     <>
-                      <Button variant="destructive" size="lg" className="w-full sm:w-auto" onClick={() => void aufenthaltBeenden(getDb(), laufendeIds)}>
-                        <Square /> Trupp beenden ({laufendeIds.length})
-                      </Button>
+                      <AufenthaltBeenden personIds={laufendeIds}>Trupp beenden ({laufendeIds.length})</AufenthaltBeenden>
                       <Collapsible className="rounded-md border px-3 py-1">
                         <CollapsibleZeile className="font-medium">Neuer Messwert oder Ortswechsel für den Trupp</CollapsibleZeile>
                         <CollapsibleContent className="pb-2">
@@ -160,7 +157,7 @@ export function Strahlenexposition() {
                 id: p.id,
                 name: p.name,
                 richtwertId: p.richtwertId,
-                dosisMsv: gesamtdosis(jePerson.get(p.id) ?? [], jetzt),
+                dosisMsv: massgeblicheDosis(jePerson.get(p.id) ?? [], jetzt),
               }))}
             />
           </CardContent>

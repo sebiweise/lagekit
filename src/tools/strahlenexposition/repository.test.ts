@@ -52,6 +52,19 @@ describe("Aufenthalte", () => {
     expect(gesamtdosis(liste, t("12:00"))).toBeCloseTo(0.3, 12);
   });
 
+  it("beendet auch Aufenthalte, die ein Gerät mit vorgehender Uhr gestartet hat", async () => {
+    const db = testDb();
+    const { a, b } = await trupp(db);
+    await aufenthaltStarten(db, [a.id], { ort: "Halle 3", odl: 1, odlEinheit: "mSv/h" }, t("10:03"));
+    await aufenthaltStarten(db, [b.id], { ort: "Halle 3", odl: 1, odlEinheit: "mSv/h" }, t("09:00"));
+
+    expect(await aufenthaltBeenden(db, [a.id, b.id], t("10:00"))).toBe(2);
+    const [vonA] = await aufenthalte(db).where("personId").equals(a.id).toArray();
+    const [vonB] = await aufenthalte(db).where("personId").equals(b.id).toArray();
+    expect(vonA.ende).toBe(vonA.beginn);
+    expect(vonB.ende).toBe(t("10:00").toISOString());
+  });
+
   it("trägt Aufenthalte nach und speichert Dosimeterwerte", async () => {
     const db = testDb();
     const { a } = await trupp(db);

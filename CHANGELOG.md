@@ -11,6 +11,15 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.11.1] - 2027-01-02
+
+### Behoben
+
+- Strahlenexposition: Ampel, Restdosis und Restzeit fielen zu niedrig aus, wenn nur für einen Teil der Aufenthalte ein Dosimeterwert eingetragen war. Jetzt zählt je Aufenthalt der höhere Wert aus Berechnung und Dosimeter, danach wird summiert. Liegt diese Dosis über der berechneten, steht sie in der Karte der Person, in der Übersicht, im Dosisnachweis und im Einsatzbericht. Bewertungen laufender und früherer Einsätze können dadurch strenger ausfallen; gespeicherte Werte ändern sich nicht.
+- Die Vorplanung berücksichtigt jetzt auch die Dosimeterwerte der gewählten Person. Bisher konnte sie dadurch zu lange Aufenthalte nennen.
+- Trägt beim gemeinsamen Arbeiten ein anderes Gerät einen Dosimeterwert ein, erscheint er sofort im Feld. Bisher konnte der alte Wert ihn wieder überschreiben.
+- Ein Aufenthalt lässt sich jetzt auch beenden, wenn ihn ein Gerät mit vorgehender Uhr gestartet hat. Klappt das Beenden nicht, steht der Grund unter dem Knopf.
+
 ## [0.11.0] - 2026-12-19
 
 ### Neu
