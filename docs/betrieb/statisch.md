@@ -83,6 +83,16 @@ lagekit.example.de {
 
 Caddy holt das Zertifikat selbst von Let's Encrypt.
 
+## Sicherheits-Kopfzeilen
+
+Empfohlen, aber für den Betrieb nicht nötig: Kopfzeilen, mit denen der Browser fremde Skripte und die Einbettung in andere Seiten blockiert. Docker-Image, `vercel.json` und `_headers` setzen sie schon. Für einen eigenen Webserver stehen die Werte als `add_header`-Zeilen in [`docker/nginx.conf`](../../docker/nginx.conf).
+
+- nginx: Die Zeilen in den `server`-Block übernehmen. Enthält eine `location` ein eigenes `add_header`, gelten dort die Zeilen aus dem `server`-Block nicht; die Vorlage löst das mit `map`.
+- Apache: je Zeile `Header always set <Name> "<Wert>"`.
+- Caddy: im Block `header { … }` je Zeile `<Name> "<Wert>"`.
+
+Die Content-Security-Policy erlaubt Verbindungen zur eigenen Adresse und zu jeder Adresse mit `https://`. Ein Kurzcode-Dienst unter `http://` braucht einen eigenen Eintrag bei `connect-src`. `Referrer-Policy: no-referrer` nicht verwenden: OpenStreetMap verlangt für Karte und Adresssuche einen Referer.
+
 ## Andere Hoster
 
 - **Netlify** liest die mitgelieferten Dateien `_redirects` und `_headers`; es ist nichts weiter einzustellen.
