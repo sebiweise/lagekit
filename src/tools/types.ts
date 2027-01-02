@@ -26,6 +26,14 @@ export interface ToolManifest {
    * das Ergebnis an alle Geräte (z. B. eindeutige laufende Nummern vergeben).
    */
   abgleich?: Record<string, (db: LagekitDB, zeile: EinsatzbezogeneZeile) => Promise<EinsatzbezogeneZeile>>;
+  /**
+   * Optional: Vorgänge, die nicht weiterlaufen dürfen, wenn der Einsatz abgeschlossen ist.
+   * `offen` beschreibt sie je Zeile lesbar für die Rückfrage, `beenden` beendet sie.
+   */
+  abschluss?: {
+    offen: (db: LagekitDB, einsatzId: string) => Promise<string[]>;
+    beenden: (db: LagekitDB, einsatzId: string, jetzt: Date) => Promise<void>;
+  };
 }
 
 export interface EinsatzbezogeneZeile {
