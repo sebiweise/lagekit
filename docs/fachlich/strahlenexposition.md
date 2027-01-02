@@ -20,6 +20,7 @@ t_max = (D_Richtwert − D_maßgeblich) / Ḣ    Vorplanung: zulässige Aufentha
 - Jede Dosis zeigt ihren Rechenweg, z. B. `D = 0,600 mSv/h × 0,5000 h = 0,300 mSv`.
 - Ein abgelesener Dosimeterwert wird zusätzlich gespeichert und neben dem berechneten Wert angezeigt. Für Ampel, Restdosis und Vorplanung zählt je Aufenthalt der höhere der beiden Werte; erst danach wird summiert. Beispiel: Aufenthalt A berechnet 5 mSv, Dosimeter 15 mSv, Aufenthalt B berechnet 10 mSv ohne Dosimeterwert: maßgeblich sind 15 + 10 = 25 mSv.
 - Ampel: Grün unter 80 % des Richtwerts, Gelb ab 80 %, Rot ab Erreichen des Richtwerts. Die Schwelle steht als `WARN_ANTEIL` in `src/tools/strahlenexposition/logic.ts`.
+- Erreicht eine Person 80 % oder 100 % ihres Richtwerts, warnt die App auf jeder Seite mit einer Einblendung und an der Glocke, je Stufe einmal. Geprüft wird alle 5 Sekunden, solange die App sichtbar ist. Bei ausgeschaltetem Bildschirm oder geschlossener App gibt es keine Warnung; deshalb bleibt der Bildschirm während laufender Aufenthalte an, wenn der Browser das kann (abschaltbar).
 - Jahressumme: Hat eine Person im selben Kalenderjahr auch in anderen Einsätzen auf dem Gerät Aufenthalte, zeigen Karte und Nachweis die Summe der maßgeblichen Dosen. Es zählt der Beginn des Aufenthalts in Ortszeit. Gilt für die Person der Richtwert „Übung“, wird die Summe zusätzlich gegen ihn geprüft, ebenfalls mit 80 % und 100 %.
 - Grenzen der Rechnung: Sie unterstellt eine konstante ODL je Aufenthalt und kennt weder Inkorporation noch Kontamination. Sie ersetzt kein Dosimeter.
 

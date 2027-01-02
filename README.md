@@ -22,11 +22,11 @@ Die App startet offline, Einsätze lassen sich verwalten und per JSON-Sicherung 
 - Updates werden erst nach Klick auf "Jetzt aktualisieren" aktiv, nie mitten im Einsatz. Vorher zeigt `/app/aenderungen/`, was die neue Version ändert und ob gespeicherte Daten umgestellt werden ([CHANGELOG.md](CHANGELOG.md))
 - Lokale Datenbank (IndexedDB über Dexie) mit Einsatz-Tabelle und Migrationsgerüst
 - **Befehlspalette** mit Strg+K (Mac: ⌘K) oder dem Suchknopf in der Kopfzeile, am Handy unter „Mehr“: Tools und Seiten öffnen, Tagebuch-Eintrag schreiben, Einsatz anlegen, bearbeiten oder wechseln, Bericht drucken, Einsatz sichern, Darstellung umschalten und Begriffe direkt in den externen Tools suchen
-- Einsatz-Verwaltung unter `/app/einsatz/`: anlegen, aktiven Einsatz wechseln, abschließen (mit Erinnerung an die Sicherung), wieder öffnen, löschen mit Rückfrage
+- Einsatz-Verwaltung unter `/app/einsatz/`: anlegen, aktiven Einsatz wechseln, abschließen (mit Rückfrage, wenn noch jemand im Bereich ist, und Erinnerung an die Sicherung), wieder öffnen, löschen mit Rückfrage
 - JSON-Sicherung je Einsatz oder für alles; der Import ergänzt vorhandene Daten, bei doppelten Einsätzen gewinnt die neuere Fassung
 - CSV-Hilfsfunktion (Semikolon, UTF-8 mit BOM) für die Tool-Exporte
 - **Gemeinsam arbeiten (Beta)** unter `/app/sitzung/`: Ein Gerät leitet die Sitzung, weitere Geräte treten per Kurzcode oder offline per QR-Code bei und werden vom Host zugelassen. Die Daten gehen direkt von Gerät zu Gerät im lokalen Netz. Konzept: [docs/konzept/gemeinsam-arbeiten.md](docs/konzept/gemeinsam-arbeiten.md)
-- Tool **Strahlenexposition** unter `/app/tools/strahlenexposition/`: Personen und Trupps, laufende und nachgetragene Aufenthalte (auch für den ganzen Trupp), Messwertwechsel während des Aufenthalts, ODL in µSv/h, mSv/h oder Sv/h, Dosis D = Ḣ · t mit sichtbarem Rechenweg, Dosimeterwerte, Ampel gegen einstellbare Richtwerte, Jahressumme über die Einsätze auf dem Gerät, Restzeit, Vorplanung, Dosisnachweis zum Drucken (PDF) und CSV. Fachliche Grundlage: [docs/fachlich/strahlenexposition.md](docs/fachlich/strahlenexposition.md)
+- Tool **Strahlenexposition** unter `/app/tools/strahlenexposition/`: Personen und Trupps, laufende und nachgetragene Aufenthalte (auch für den ganzen Trupp), Messwertwechsel während des Aufenthalts, ODL in µSv/h, mSv/h oder Sv/h, Dosis D = Ḣ · t mit sichtbarem Rechenweg, Dosimeterwerte, Ampel gegen einstellbare Richtwerte, Warnung bei 80 und 100 % auf jeder Seite, Jahressumme über die Einsätze auf dem Gerät, Restzeit, Vorplanung, Dosisnachweis zum Drucken (PDF) und CSV. Fachliche Grundlage: [docs/fachlich/strahlenexposition.md](docs/fachlich/strahlenexposition.md)
 - Tool **Einsatztagebuch** unter `/app/tools/einsatztagebuch/`: Schnellerfassung (Enter speichert, Zeit automatisch oder als HH:MM nachgetragen), Arten per Alt+1 bis Alt+5, von/an und Verfasser bleiben stehen, von/an schlagen bereits genutzte Angaben vor (Tab ergänzt), Einträge sind weder lösch- noch änderbar, Korrektur als neuer Eintrag mit Verweis, Filter nach Art, Volltextsuche (`/`), Druckfassung mit Kopf auf jeder Seite und Seitenzahlen (PDF), CSV
 - Tests: Vitest für Logik und Datenbank, Playwright startet die App bei abgeschaltetem Server
 
@@ -52,7 +52,7 @@ Unter **Hinweise → Feedback** (`/app/hinweise/#feedback`, auch über die Befeh
 - Der Dienst nimmt nur Anfragen von `https://sebiweise.github.io` und `https://lagekit.vercel.app` an; Docker-Image und Release-ZIP sind ohne Formular gebaut.
 - Ohne Netz ist der Knopf gesperrt, und die App sagt, dass Feedback Internet braucht. Fehlertexte des Diensts (z. B. zu viele Anfragen) zeigt sie so an.
 - `LAGEKIT_FEEDBACK_URL` beim Build: `true` = gehosteter Dienst, nicht gesetzt = aus (außer im Produktions-Build auf `lagekit.vercel.app`; der Pages-Workflow schaltet es nur im Repository `sebiweise/lagekit` ein), `false` = Formular aus, eine Adresse = anderer Dienst. Code unter `src/core/feedback/`, Einzelheiten unter [Selbst betreiben](docs/betrieb/selbst-betreiben.md#feedback-formular).
-- Lagekit setzt selbst keine Content-Security-Policy. Wer eine davorschaltet, braucht `connect-src https://feedback.goscinski.dev`.
+- Die mitgelieferte Content-Security-Policy erlaubt Verbindungen zu jeder Adresse mit `https://`. Wer eine strengere davorschaltet, braucht `connect-src https://feedback.goscinski.dev`.
 
 ## Entwicklung
 

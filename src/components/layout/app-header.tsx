@@ -9,7 +9,7 @@ import { useAktiverEinsatz } from "@/core/einsatz/hooks";
 import { t } from "@/i18n";
 import { useJetzt } from "@/lib/use-jetzt";
 import { cn } from "@/lib/utils";
-import { formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDauer, formatZeit, formatZeitAmTag } from "@/lib/zeit";
 
 const uhrFormat = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
@@ -72,7 +72,7 @@ function EinsatzAnzeige() {
         {einsatz.stichwort}
       </span>
       <span className="truncate text-xs text-muted-foreground sm:text-sm">
-        {[minuten !== null && minuten >= 0 ? formatDauer(minuten) : null, `seit ${formatZeit(einsatz.beginn)}`, einsatz.ort]
+        {[minuten !== null && minuten >= 0 ? formatDauer(minuten) : null, `seit ${jetzt ? formatZeitAmTag(einsatz.beginn, jetzt) : formatZeit(einsatz.beginn)}`, einsatz.ort]
           .filter(Boolean)
           .join(" · ")}
       </span>

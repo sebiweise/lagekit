@@ -16,6 +16,7 @@ import type { Aufenthalt, Person } from "../schema";
 import { AufenthaltBeenden } from "./aufenthalt-beenden";
 import { AufenthaltNachtragen } from "./aufenthalt-nachtragen";
 import { AufenthaltStart } from "./aufenthalt-start";
+import { BildschirmSchalter } from "./bildschirm-anlassen";
 import { PersonFormular } from "./person-formular";
 import { PersonKarte } from "./person-karte";
 import { RichtwerteEditor } from "./richtwerte-editor";
@@ -50,6 +51,7 @@ export function Strahlenexposition() {
   const jePerson = new Map<string, Aufenthalt[]>();
   for (const a of aufenthalte) jePerson.set(a.personId, [...(jePerson.get(a.personId) ?? []), a]);
   const trupps = gruppiereTrupps(personen);
+  const truppNamen = [...trupps.keys()].filter(Boolean);
 
   return (
     // Container statt Fensterbreite: im geteilten Arbeitsbereich bleibt es einspaltig.
@@ -63,11 +65,12 @@ export function Strahlenexposition() {
               Übersicht
             </h2>
             <Uebersicht personen={personen} jePerson={jePerson} richtwerte={richtwerte} jetzt={jetzt} />
+            <BildschirmSchalter />
           </section>
         )}
 
         <PersonAnlegen anfangsOffen={personen.length === 0}>
-          <PersonFormular einsatzId={einsatz.id} richtwerte={richtwerte} trupps={[...trupps.keys()].filter(Boolean)} />
+          <PersonFormular einsatzId={einsatz.id} richtwerte={richtwerte} trupps={truppNamen} />
         </PersonAnlegen>
 
         {[...trupps.entries()]
@@ -138,6 +141,7 @@ export function Strahlenexposition() {
               person={person}
               aufenthalte={jePerson.get(person.id) ?? []}
               richtwerte={richtwerte}
+              trupps={truppNamen}
               jahr={new Date(einsatz.beginn).getFullYear()}
               jetzt={jetzt}
             />

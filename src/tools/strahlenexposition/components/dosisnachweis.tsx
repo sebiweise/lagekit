@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { DruckenKnopf } from "@/core/export/components/drucken-knopf";
 import { useAktiverEinsatz } from "@/core/einsatz/hooks";
 import { APP_VERSION } from "@/core/version";
-import { formatDatumZeit, formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDatumZeit, formatDauer, formatZeitAmTag } from "@/lib/zeit";
 import { useAufenthalte, usePersonen, useRichtwerte } from "../hooks";
 import {
   ampel,
@@ -120,7 +120,7 @@ export function Dosisnachweis() {
                     <TableRow key={a.id} className="border-b align-top">
                       <TableCell className="py-1 pr-2">{a.ort}</TableCell>
                       <TableCell className="py-1 pr-2 tabular-nums">{formatDatumZeit(a.beginn)}</TableCell>
-                      <TableCell className="py-1 pr-2 tabular-nums">{a.ende ? formatZeit(a.ende) : `läuft (Stand ${formatZeit(erstellt)})`}</TableCell>
+                      <TableCell className="py-1 pr-2 tabular-nums">{a.ende ? formatZeitAmTag(a.ende, a.beginn) : `läuft (Stand ${formatZeitAmTag(erstellt, a.beginn)})`}</TableCell>
                       <TableCell className="py-1 pr-2 tabular-nums">{formatDauer(b.dauerH * 60)}</TableCell>
                       <TableCell className="py-1 pr-2 tabular-nums">{formatOdl(a.odl, a.odlEinheit)}</TableCell>
                       <TableCell className="py-1 pr-2">

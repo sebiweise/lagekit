@@ -14,6 +14,8 @@ export const einsatztagebuchManifest: ToolManifest = {
   tabellen: {
     [TABELLE_EINTRAEGE]: eintragSchema,
   },
+  // Einträge werden nie geändert oder gelöscht; eine Korrektur ist ein neuer Eintrag.
+  unveraenderlich: [TABELLE_EINTRAEGE],
   abgleich: {
     // Zwei Geräte können offline dieselbe Nummer vergeben; der Host vergibt dann die nächste freie.
     [TABELLE_EINTRAEGE]: async (db, zeile) => {

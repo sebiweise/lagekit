@@ -14,6 +14,7 @@ import {
   rechenwegVorplanung,
   restdosis,
   richtwertErreichtUm,
+  ueberschneidungen,
 } from "./logic";
 import type { Aufenthalt, Person } from "./schema";
 
@@ -129,6 +130,24 @@ describe("Darstellung", () => {
   it("zeigt Dosen mit drei Nachkommastellen und Komma", () => {
     expect(formatDosis(0.0125)).toBe("0,013 mSv");
     expect(formatDosis(15)).toBe("15,000 mSv");
+  });
+});
+
+describe("ueberschneidungen", () => {
+  const am = (beginn: string, ende: string | null, ort: string) =>
+    aufenthalt({ ort, beginn: `2026-11-14T${beginn}:00.000Z`, ende: ende && `2026-11-14T${ende}:00.000Z` });
+
+  it("meldet Aufenthalte, deren Zeiten sich überlappen", () => {
+    const liste = [am("10:30", "11:30", "B"), am("10:00", "11:00", "A"), am("11:30", "11:45", "C")];
+    expect(ueberschneidungen(liste, jetzt).map((a) => a.ort)).toEqual(["A", "B"]);
+  });
+
+  it("lässt nahtlose Wechsel und einen laufenden Aufenthalt danach gelten", () => {
+    expect(ueberschneidungen([am("10:00", "11:00", "A"), am("11:00", null, "B")], jetzt)).toEqual([]);
+  });
+
+  it("rechnet laufende Aufenthalte bis jetzt", () => {
+    expect(ueberschneidungen([am("10:00", null, "A"), am("11:00", "11:10", "B")], jetzt)).toHaveLength(2);
   });
 });
 

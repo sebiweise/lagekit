@@ -1,7 +1,9 @@
 import type { Eintrag } from "@/tools/einsatztagebuch/schema";
+import { formatDosis, WARN_ANTEIL, type Ampel } from "@/tools/strahlenexposition/logic";
 import type { BenachrichtigungEingabe } from "./verlauf";
 
 export const TAGEBUCH_PFAD = "/app/tools/einsatztagebuch/";
+export const DOSIS_PFAD = "/app/tools/strahlenexposition/";
 export const DATEIEN_PFAD = "/app/tools/dateien/";
 
 /** Ab so vielen Einträgen auf einmal (z. B. beim Beitritt) nur noch eine Sammelmeldung. */
@@ -38,6 +40,35 @@ export function tagebuchMeldung(neu: readonly Eintrag[]): BenachrichtigungEingab
     ...basis,
     titel: `${neu.length} neue Einträge im Tagebuch`,
     text: kuerzen(neu.map((e) => `Nr. ${e.nr}: ${e.inhalt}`).join(" · ")),
+  };
+}
+
+/** Stand einer Person gegen ihren Richtwert. */
+export interface DosisStand {
+  personId: string;
+  name: string;
+  ampel: Ampel;
+  massgeblichMsv: number;
+  grenzeMsv: number;
+  /** Gerade im Bereich. */
+  laufend: boolean;
+}
+
+/** Warnung, wenn Personen 80 % bzw. 100 % ihres Richtwerts erreichen; ein Trupp wird eine Meldung. */
+export function dosisMeldung(staende: readonly DosisStand[], stufe: "gelb" | "rot"): BenachrichtigungEingabe | null {
+  if (staende.length === 0) return null;
+  const wer = staende.length === 1 ? staende[0].name : `${staende.length} Personen`;
+  const was = stufe === "rot" ? "Richtwert erreicht" : `${WARN_ANTEIL * 100} % des Richtwerts erreicht`;
+  const werte = staende
+    .map((s) => `${staende.length > 1 ? `${s.name}: ` : ""}${formatDosis(s.massgeblichMsv)} von ${s.grenzeMsv} mSv`)
+    .join(", ");
+  return {
+    art: "dosis",
+    titel: `${wer}: ${was}`,
+    text: stufe === "rot" && staende.some((s) => s.laufend) ? `${werte}. Bereich sofort verlassen.` : `${werte}.`,
+    href: DOSIS_PFAD,
+    linkText: "Dosis ansehen",
+    wichtig: true,
   };
 }
 

@@ -1,6 +1,7 @@
 import { csvErstellen } from "@/core/export/csv";
 import type { Einsatz } from "@/core/einsatz/schema";
 import { dateinamenTeil } from "@/core/export/json";
+import { datumOrtszeit, formatTabelle } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "./logic";
 import type { Eintrag } from "./schema";
 
@@ -9,8 +10,8 @@ export function tagebuchCsv(eintraege: Eintrag[]): string {
   const korrigiertDurch = korrekturen(eintraege);
   return csvErstellen(chronologisch(eintraege), [
     { titel: "Nr.", wert: (e) => e.nr },
-    { titel: "Zeitpunkt", wert: (e) => e.zeitpunkt },
-    { titel: "Erfasst am", wert: (e) => e.erfasstAm },
+    { titel: "Zeitpunkt", wert: (e) => formatTabelle(e.zeitpunkt) },
+    { titel: "Erfasst am", wert: (e) => formatTabelle(e.erfasstAm) },
     { titel: "Art", wert: (e) => e.art },
     { titel: "Von", wert: (e) => e.von },
     { titel: "An", wert: (e) => e.an },
@@ -22,5 +23,5 @@ export function tagebuchCsv(eintraege: Eintrag[]): string {
 }
 
 export function tagebuchCsvDateiname(einsatz: Einsatz, jetzt: Date = new Date()): string {
-  return `lagekit-${jetzt.toISOString().slice(0, 10)}-${dateinamenTeil(einsatz.stichwort)}-tagebuch.csv`;
+  return `lagekit-${datumOrtszeit(jetzt)}-${dateinamenTeil(einsatz.stichwort)}-tagebuch.csv`;
 }
