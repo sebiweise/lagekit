@@ -11,6 +11,16 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.11.3] - 2027-01-02
+
+### Geändert
+
+- Docker-Image, Vercel, Cloudflare und Netlify liefern Lagekit jetzt mit denselben Sicherheits-Kopfzeilen aus. Der Browser lädt damit keine Skripte von fremden Adressen, und andere Seiten können Lagekit nicht einbetten. Wer einen eigenen Webserver betreibt, findet die Werte unter Dokumentation → Statisches Hosting. GitHub Pages kann keine Kopfzeilen setzen.
+
+### Behoben
+
+- Docker: Die Karte und die Adresssuche senden wieder die Angabe, von welcher Domain sie kommen. OpenStreetMap verlangt das und kann Anfragen ohne sie ablehnen.
+
 ## [0.11.2] - 2027-01-02
 
 ### Geändert
