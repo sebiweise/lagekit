@@ -27,7 +27,7 @@ export function Strahlenexposition() {
   const einsatz = useAktiverEinsatz();
   const personen = usePersonen(einsatz?.id);
   const aufenthalte = useAufenthalte(einsatz?.id);
-  const richtwerte = useRichtwerte();
+  const geltend = useRichtwerte(einsatz?.id);
   const jetzt = useJetzt();
 
   if (einsatz === undefined || !jetzt) return null;
@@ -46,7 +46,8 @@ export function Strahlenexposition() {
       </Card>
     );
   }
-  if (!personen || !aufenthalte || !richtwerte) return null;
+  if (!personen || !aufenthalte || !geltend) return null;
+  const { richtwerte } = geltend;
 
   const jePerson = new Map<string, Aufenthalt[]>();
   for (const a of aufenthalte) jePerson.set(a.personId, [...(jePerson.get(a.personId) ?? []), a]);
@@ -195,7 +196,11 @@ export function Strahlenexposition() {
           <CollapsibleZeile className="text-lg font-semibold">Richtwerte einstellen</CollapsibleZeile>
           <CollapsibleContent>
             <div className="mt-4">
-              <RichtwerteEditor key={richtwerte.map((r) => r.grenzeMsv).join("|")} richtwerte={richtwerte} />
+              <RichtwerteEditor
+                key={richtwerte.map((r) => r.grenzeMsv).join("|")}
+                richtwerte={richtwerte}
+                uebernommenFuer={geltend.uebernommen ? einsatz.id : null}
+              />
             </div>
           </CollapsibleContent>
         </Collapsible>

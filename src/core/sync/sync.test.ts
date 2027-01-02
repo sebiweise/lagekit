@@ -2,11 +2,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import { LagekitDB } from "@/core/db/db";
 import { einsatzAbschliessen, einsatzAnlegen, einsatzBearbeiten, einsatzLoeschen } from "@/core/einsatz/repository";
 import { eintragHinzufuegen } from "@/tools/einsatztagebuch/repository";
-import { personAnlegen, personLoeschen } from "@/tools/strahlenexposition/repository";
+import {
+  personAnlegen,
+  personLoeschen,
+  richtwerteFuerEinsatz,
+  richtwerteLesen,
+  richtwerteSpeichern,
+  uebernommeneRichtwerteVerwerfen,
+} from "@/tools/strahlenexposition/repository";
 import { aenderungenAnwenden, AbgleichFehler, standAnwenden, standErstellen } from "./daten";
 import { aenderungenBeobachten } from "./erfassung";
 import type { Aenderung } from "./protokoll";
-import { anfrageSchema, PRAEFIX_ANFRAGE, PROTOKOLL_VERSION } from "./protokoll";
+import { anfrageSchema, nachrichtSchema, PRAEFIX_ANFRAGE, PROTOKOLL_VERSION } from "./protokoll";
 import { codeErstellen, codeLesen, sdpAufbauen, sdpVerdichten, VerbindungscodeFehler } from "./verbindungscode";
 
 const offen: LagekitDB[] = [];
@@ -209,6 +216,35 @@ describe("Abgleich", () => {
     // Dieselbe Zeile erneut (z. B. doppelt nachgereicht) behält ihre Nummer.
     const nochmal = await aenderungenAnwenden(host, einsatz.id, meldungen, { konflikteLoesen: true });
     expect(nochmal[0].art === "put" && nochmal[0].zeile.nr).toBe(2);
+  });
+
+  it("gibt dem Gast die Richtwerte des Hosts, nur für diesen Einsatz", async () => {
+    const host = testDb();
+    const gast = testDb();
+    const werte = (grenzeMsv: number) => [{ id: "uebung", bezeichnung: "Übung", grenzeMsv, hinweis: "" }];
+    await richtwerteSpeichern(host, werte(0.5));
+    await richtwerteSpeichern(gast, werte(2));
+    const einsatz = await einsatzAnlegen(host, { stichwort: "ABC 2" });
+    const eigener = await einsatzAnlegen(gast, { stichwort: "Übung" });
+    const stand = nachrichtSchema.parse(JSON.parse(JSON.stringify(await standErstellen(host, einsatz.id))));
+    if (stand.typ !== "stand") throw new Error("kein Stand");
+    await standAnwenden(gast, stand);
+
+    expect(await richtwerteFuerEinsatz(gast, einsatz.id)).toEqual({ richtwerte: werte(0.5), uebernommen: true });
+    expect(await richtwerteFuerEinsatz(gast, eigener.id)).toEqual({ richtwerte: werte(2), uebernommen: false });
+    expect(await richtwerteLesen(gast)).toEqual(werte(2));
+
+    // Ungültige Werte ändern nichts; ohne Angabe (ältere Hosts) bleibt alles, wie es war.
+    await standAnwenden(gast, { ...stand, werte: { strahlenexposition: [], unbekannt: 1 } });
+    await standAnwenden(gast, { ...stand, werte: undefined });
+    expect((await richtwerteFuerEinsatz(gast, einsatz.id)).richtwerte).toEqual(werte(0.5));
+
+    await uebernommeneRichtwerteVerwerfen(gast, einsatz.id);
+    expect((await richtwerteFuerEinsatz(gast, einsatz.id)).richtwerte).toEqual(werte(2));
+
+    await standAnwenden(gast, stand);
+    await einsatzLoeschen(gast, einsatz.id);
+    expect((await richtwerteFuerEinsatz(gast, einsatz.id)).uebernommen).toBe(false);
   });
 
   it("macht den Gast-Stand zur genauen Kopie des Hosts", async () => {

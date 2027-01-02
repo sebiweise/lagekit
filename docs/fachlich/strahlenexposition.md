@@ -27,7 +27,7 @@ Code: `src/tools/strahlenexposition/logic.ts`, Tests: `logic.test.ts`.
 
 ## Voreingestellte Richtwerte
 
-Die Richtwerte lassen sich im Tool unter „Richtwerte einstellen“ je Gerät ändern.
+Die Richtwerte lassen sich im Tool unter „Richtwerte einstellen“ je Gerät ändern. In einer gemeinsamen Sitzung gelten für den Einsatz die Richtwerte des Hosts, nach einem Import die aus der Sicherung. Das Tool zeigt das an, und außerhalb der Sitzung lassen sie sich wieder verwerfen.
 
 | Einsatzanlass | Richtwert | Quelle | Status |
 | --- | --- | --- | --- |

@@ -1,5 +1,6 @@
 import type { Table } from "dexie";
 import type { LagekitDB } from "@/core/db/db";
+import { einsatzWertLesen, einsatzWertSchreiben } from "@/core/einsatz/werte";
 import { STANDARD_RICHTWERT_ID, STANDARD_RICHTWERTE } from "./richtwerte";
 import {
   aufenthaltSchema,
@@ -14,6 +15,8 @@ import {
 export const TABELLE_PERSONEN = "dosisPersonen";
 export const TABELLE_AUFENTHALTE = "dosisAufenthalte";
 const RICHTWERTE_SCHLUESSEL = "strahlenexposition.richtwerte";
+const TOOL_ID = "strahlenexposition";
+export const richtwerteSchema = richtwertSchema.array().min(1);
 
 export function personen(db: LagekitDB): Table<Person, string> {
   return db.table(TABELLE_PERSONEN);
@@ -194,10 +197,27 @@ export async function aufenthaltLoeschen(db: LagekitDB, id: string): Promise<voi
   await aufenthalte(db).delete(id);
 }
 
-/** Einstellbare Richtwerte; ohne Einstellung gelten die Standardwerte. */
+/**
+ * Richtwerte für einen Einsatz: vom Host der Sitzung oder aus einer Sicherung, sonst die des Geräts.
+ * Sonst hätte dieselbe Person auf zwei Geräten verschiedene Ampeln.
+ */
+export async function richtwerteFuerEinsatz(
+  db: LagekitDB,
+  einsatzId: string,
+): Promise<{ richtwerte: Richtwert[]; uebernommen: boolean }> {
+  const eigene = await einsatzWertLesen(db, einsatzId, TOOL_ID, richtwerteSchema);
+  return eigene ? { richtwerte: eigene, uebernommen: true } : { richtwerte: await richtwerteLesen(db), uebernommen: false };
+}
+
+/** Verwirft übernommene Richtwerte; für den Einsatz gelten wieder die des Geräts. */
+export function uebernommeneRichtwerteVerwerfen(db: LagekitDB, einsatzId: string): Promise<void> {
+  return einsatzWertSchreiben(db, einsatzId, TOOL_ID, null);
+}
+
+/** Einstellbare Richtwerte des Geräts; ohne Einstellung gelten die Standardwerte. */
 export async function richtwerteLesen(db: LagekitDB): Promise<Richtwert[]> {
   const eintrag = await db.einstellungen.get(RICHTWERTE_SCHLUESSEL);
-  const geprueft = richtwertSchema.array().min(1).safeParse(eintrag?.wert);
+  const geprueft = richtwerteSchema.safeParse(eintrag?.wert);
   return geprueft.success ? geprueft.data : STANDARD_RICHTWERTE;
 }
 
@@ -208,6 +228,6 @@ export async function richtwerteSpeichern(db: LagekitDB, werte: Richtwert[] | nu
   }
   await db.einstellungen.put({
     schluessel: RICHTWERTE_SCHLUESSEL,
-    wert: richtwertSchema.array().min(1).parse(werte),
+    wert: richtwerteSchema.parse(werte),
   });
 }

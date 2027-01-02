@@ -14,7 +14,7 @@ import { suchen as suchenTabelle } from "@/tools/recherche/repository";
 import type { Suche } from "@/tools/recherche/schema";
 import { dosisCsv } from "@/tools/strahlenexposition/export";
 import { ampel, dosimeterSumme, formatDosis, gesamtdosis, massgeblicheDosis, type Ampel } from "@/tools/strahlenexposition/logic";
-import { aufenthalte as aufenthalteTabelle, personen as personenTabelle, richtwerteLesen } from "@/tools/strahlenexposition/repository";
+import { aufenthalte as aufenthalteTabelle, personen as personenTabelle, richtwerteFuerEinsatz } from "@/tools/strahlenexposition/repository";
 import type { Aufenthalt, Person, Richtwert } from "@/tools/strahlenexposition/schema";
 import { berichtHtml } from "./bericht";
 import { dateinamenTeil, exportErstellen, type ExportDatei } from "./json";
@@ -37,7 +37,7 @@ export async function einsatzDatenLaden(db: LagekitDB, einsatzId: string): Promi
     eintraegeTabelle(db).where("einsatzId").equals(einsatzId).toArray(),
     personenTabelle(db).where("einsatzId").equals(einsatzId).sortBy("name"),
     aufenthalteTabelle(db).where("einsatzId").equals(einsatzId).sortBy("beginn"),
-    richtwerteLesen(db),
+    richtwerteFuerEinsatz(db, einsatzId).then((r) => r.richtwerte),
     suchenTabelle(db).where("einsatzId").equals(einsatzId).toArray(),
   ]);
   return { einsatz, eintraege, personen, aufenthalte, richtwerte, suchen: verlaufSortieren(suchen) };

@@ -11,9 +11,10 @@ const RANG: Record<Ampel, number> = { gruen: 0, gelb: 1, rot: 2 };
 export function StrahlenKurzstatus({ einsatzId }: { einsatzId: string }) {
   const personen = usePersonen(einsatzId);
   const aufenthalte = useAufenthalte(einsatzId);
-  const richtwerte = useRichtwerte();
+  const geltend = useRichtwerte(einsatzId);
   const jetzt = useJetzt();
-  if (!personen || !aufenthalte || !richtwerte || !jetzt) return null;
+  if (!personen || !aufenthalte || !geltend || !jetzt) return null;
+  const { richtwerte } = geltend;
   if (personen.length === 0) return <p className="text-muted-foreground">Noch keine Personen erfasst</p>;
 
   let schlechteste: Ampel = "gruen";

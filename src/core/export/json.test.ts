@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { LagekitDB } from "@/core/db/db";
 import { einsatzAbschliessen, einsatzAnlegen } from "@/core/einsatz/repository";
+import { richtwerteFuerEinsatz, richtwerteSpeichern } from "@/tools/strahlenexposition/repository";
 import {
   dateinamenTeil,
   exportDateiLesen,
@@ -32,6 +33,28 @@ describe("JSON-Export und -Import", () => {
 
     expect(ergebnis).toMatchObject({ einsaetzeNeu: 2, einsaetzeAktualisiert: 0 });
     expect(await ziel.einsaetze.toArray()).toEqual(await quelle.einsaetze.toArray());
+  });
+
+  it("nimmt abweichende Richtwerte mit, ohne vorhandene Einsätze oder das Gerät umzustellen", async () => {
+    const quelle = testDb();
+    const eigene = [{ id: "uebung", bezeichnung: "Übung", grenzeMsv: 0.5, hinweis: "" }];
+    const einsatz = await einsatzAnlegen(quelle, { stichwort: "Übung" });
+    const standard = await exportErstellen(quelle);
+    await richtwerteSpeichern(quelle, eigene);
+    const abweichend = exportDateiLesen(JSON.stringify(await exportErstellen(quelle)));
+
+    const ziel = testDb();
+    await importieren(ziel, abweichend);
+    expect(await richtwerteFuerEinsatz(ziel, einsatz.id)).toEqual({ richtwerte: eigene, uebernommen: true });
+
+    // Gleiche Werte werden nicht festgeschrieben, Dateien ohne Richtwerte bleiben lesbar.
+    const gleich = testDb();
+    await importieren(gleich, standard);
+    await importieren(gleich, abweichend);
+    expect((await richtwerteFuerEinsatz(gleich, einsatz.id)).uebernommen).toBe(false);
+    const alt = testDb();
+    await importieren(alt, exportDateiLesen(JSON.stringify({ ...abweichend, einsatzWerte: undefined })));
+    expect((await richtwerteFuerEinsatz(alt, einsatz.id)).uebernommen).toBe(false);
   });
 
   it("exportiert auf Wunsch nur einen Einsatz", async () => {

@@ -34,7 +34,7 @@ Das beitretende Gerät wählt den Weg selbst, auch wenn Internet da ist.
 | Node-Server für Docker Compose mit Redis | `server/vermittlung.ts` |
 | Vercel-Funktion mit Upstash oder Weiterleitung | `api/vermittlung.ts` |
 
-Neue Tools nehmen automatisch teil: Abgeglichen werden alle Tabellen aus dem Tool-Manifest (`tabellen`), dazu `einsaetze`. Geräteeinstellungen (z. B. Richtwerte, aktiver Einsatz) bleiben je Gerät.
+Neue Tools nehmen automatisch teil: Abgeglichen werden alle Tabellen aus dem Tool-Manifest (`tabellen`), dazu `einsaetze`. Geräteeinstellungen (z. B. aktiver Einsatz, Verfasser) bleiben je Gerät. Werte, die für alle gleich sein müssen, meldet ein Tool im Manifest als `einsatzWert`: So gelten die Richtwerte des Hosts in der Sitzung auf allen Geräten, aber nur für diesen Einsatz. Geräte mit einer Version vor 0.15.0 nutzen weiter ihre eigenen Richtwerte.
 
 ## Einrichtung des Kurzcode-Wegs
 

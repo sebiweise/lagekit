@@ -11,6 +11,12 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.15.0] - 2027-01-02
+
+### Geändert
+- In einer gemeinsamen Sitzung gelten auf allen Geräten die Richtwerte des Hosts, aber nur für diesen Einsatz. Bisher konnte dieselbe Person auf zwei Geräten verschiedene Ampeln haben.
+- Die Sicherung enthält die Richtwerte je Einsatz. Weichen sie beim Import von denen des Geräts ab, gelten sie nur für den importierten Einsatz und lassen sich unter „Richtwerte einstellen“ wieder verwerfen. Ältere Sicherungen bleiben lesbar.
+
 ## [0.13.0] - 2027-01-02
 
 ### Neu

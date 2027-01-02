@@ -26,6 +26,15 @@ export interface ToolManifest {
    * das Ergebnis an alle Geräte (z. B. eindeutige laufende Nummern vergeben).
    */
   abgleich?: Record<string, (db: LagekitDB, zeile: EinsatzbezogeneZeile) => Promise<EinsatzbezogeneZeile>>;
+  /**
+   * Optional: Einstellung, die alle Geräte eines Einsatzes gleich brauchen (z. B. Richtwerte).
+   * `lesen` liefert, was auf diesem Gerät für den Einsatz gilt. Sitzung und Sicherung nehmen
+   * den Wert mit, das andere Gerät speichert ihn nur für diesen Einsatz (`src/core/einsatz/werte.ts`).
+   */
+  einsatzWert?: {
+    schema: ZodType;
+    lesen: (db: LagekitDB, einsatzId: string) => Promise<unknown>;
+  };
 }
 
 export interface EinsatzbezogeneZeile {

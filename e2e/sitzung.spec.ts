@@ -128,6 +128,18 @@ test("Gemeinsam arbeiten offline: Beitritt per Code, Freigabe durch den Host, Ab
   await expect(gast.getByTestId("glocke-zahl")).toHaveCount(0);
   await hostTab2.close();
 
+  // Richtwerte des Hosts gelten auch beim Gast, Änderungen kommen sofort an.
+  for (const seite of [host, gast]) {
+    await seite.getByRole("link", { name: "Start", exact: true }).click();
+    await seite.getByRole("main").getByRole("link", { name: /Strahlenexposition/ }).click();
+    await seite.getByRole("button", { name: "Richtwerte einstellen" }).click();
+  }
+  await expect(gast.getByTestId("richtwerte-uebernommen")).toContainText("gelten die Richtwerte des Hosts");
+  await host.getByLabel("Richtwert Schutz von Sachwerten").fill("15");
+  await host.getByRole("button", { name: "Richtwerte speichern" }).click();
+  await expect(gast.getByLabel("Richtwert Schutz von Sachwerten")).toHaveValue("15");
+  await expect(gast.getByRole("button", { name: "Richtwerte dieses Geräts verwenden" })).toHaveCount(0);
+
   // Host trennt das Gerät.
   await host.getByRole("link", { name: "Gemeinsam" }).click();
   await host.locator('[data-gast="Schmidt"]').getByRole("button", { name: "Trennen" }).click();
