@@ -320,3 +320,10 @@
     @apply my-4;
   }
 }
+
+/* Leaflet: Zoom-Knöpfe so groß wie die übrigen Touch-Flächen (Vorgabe sind 30 px). */
+.leaflet-container.leaflet-container .leaflet-bar a {
+  width: 2.75rem;
+  height: 2.75rem;
+  line-height: 2.75rem;
+}

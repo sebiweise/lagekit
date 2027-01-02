@@ -44,7 +44,7 @@ export function UmzugHinweis() {
         <Truck className="size-4 shrink-0" />
         <span className="font-medium">{t.umzug.text(ZIEL_TEXT)}</span>
         <span>{t.umzug.daten}</span>
-        <Button variant="outline" size="sm" className="h-8" onClick={() => void einsaetzeSichern()}>
+        <Button variant="outline" size="sm" onClick={() => void einsaetzeSichern()}>
           <Download /> {t.umzug.sichern}
         </Button>
         <a

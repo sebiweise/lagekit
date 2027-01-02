@@ -83,7 +83,7 @@ export function RichtwerteEditor({
                         aria-invalid={fieldState.invalid}
                         inputMode="decimal"
                         readOnly={uebernommenFuer !== null}
-                        className="h-10 w-24"
+                        className="h-11 w-24"
                       />
                       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                     </div>

@@ -11,6 +11,12 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.15.1] - 2027-01-02
+
+### Geändert
+- Am Handy sind alle Knöpfe, Felder und einzeln stehenden Links mindestens 44 px hoch, auch die Art-Auswahl im Einsatztagebuch, die Zoom-Knöpfe der Karte und das Inhaltsverzeichnis der Dokumentation.
+- Einträge im Dateibrowser, Suchtreffer der Karte und Dateiverweise zeigen bei Bedienung mit der Tastatur denselben Fokusrahmen wie alle anderen Knöpfe.
+
 ## [0.15.0] - 2027-01-02
 
 ### Geändert

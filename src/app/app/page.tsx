@@ -25,7 +25,7 @@ export default function Home() {
       <footer className="mt-auto flex flex-col gap-3 border-t pt-4 text-sm text-muted-foreground">
         <p>{t.start.untertitel}</p>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <Link href="/app/hinweise/" className="underline underline-offset-4 hover:text-foreground">
+          <Link href="/app/hinweise/" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground">
             {t.hinweise.link}
           </Link>
           <FarbschemaUmschalter />

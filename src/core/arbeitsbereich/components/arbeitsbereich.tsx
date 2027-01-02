@@ -280,7 +280,7 @@ export function Arbeitsbereich() {
                   type="button"
                   role="tab"
                   aria-selected={aktiv}
-                  className="flex h-11 items-center gap-2 pl-3 pr-1 text-base"
+                  className="flex h-11 items-center gap-2 rounded-md pl-3 pr-1 text-base outline-none focus-visible:ring-2 focus-visible:ring-foreground"
                   onClick={() => aendern((alt) => zeigen(alt, id))}
                 >
                   <a.icon className="size-5" aria-hidden />
@@ -294,7 +294,7 @@ export function Arbeitsbereich() {
                 </button>
                 <button
                   type="button"
-                  className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                  className="flex size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-foreground"
                   aria-label={`${a.name} schließen`}
                   onClick={() => aendern((alt) => schliessen(alt, id))}
                 >

@@ -19,7 +19,7 @@ const toggleVariants = cva(
       },
       size: {
         default: "h-12 min-w-12 px-4",
-        sm: "h-10 min-w-10 px-3 text-sm",
+        sm: "h-11 min-w-11 px-3 text-sm",
         lg: "h-14 min-w-14 px-5",
       },
     },

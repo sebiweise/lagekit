@@ -1,6 +1,6 @@
 # Export, Druck und Mail
 
-Alles zu einem Einsatz verlässt das Gerät über die Seite **Export, Druck, Mail** (`/export/`, mit `?einsatz=<id>` auch für nicht aktive Einsätze). Es gibt keinen Server-Versand: Lagekit erzeugt Dateien im Browser und übergibt sie dem Gerät.
+Alles zu einem Einsatz verlässt das Gerät über die Seite **Export, Druck, Mail** (`/app/export/`, mit `?einsatz=<id>` auch für nicht aktive Einsätze). Es gibt keinen Server-Versand: Lagekit erzeugt Dateien im Browser und übergibt sie dem Gerät.
 
 ## ZIP
 
@@ -11,14 +11,14 @@ Inhalt (`paketInhalt` in `einsatz-paket.ts`):
 | Datei | Inhalt |
 | --- | --- |
 | `LIESMICH.txt` | Was im Archiv steckt |
-| `einsatzbericht.html` | Bericht, öffnet in jedem Browser, druckbar |
+| `einsatzbericht.html`, `einsatzbericht.pdf` | Bericht; HTML öffnet in jedem Browser, PDF zum Verschicken |
 | `sicherung.json` | Lagekit-Sicherung des Einsatzes, wieder importierbar |
 | `einsatztagebuch.csv`, `strahlenexposition.csv`, `suchverlauf.csv` | nur wenn es Daten gibt; Zeiten in Ortszeit (`14.11.2026 10:30:05`), Excel und LibreOffice lesen sie als Datum |
 | `dateien/<Ordner>/…` | verknüpfte Ordner und einmalig hinzugefügte Dateien (`dateien/Anhänge/`) |
 
 ## Einsatzbericht
 
-`bericht.ts` erzeugt den Bericht als HTML-Text mit eigenem CSS. Dieselbe Fassung zeigt die Druckansicht `/export/bericht/` und liegt im ZIP. Jede Ausgabe aus Daten läuft durch `esc()`. PDF entsteht über „Als PDF speichern“ im Druckdialog.
+`bericht.ts` erzeugt den Bericht als HTML-Text mit eigenem CSS. Dieselbe Fassung zeigt die Druckansicht `/app/export/bericht/` und liegt im ZIP. Jede Ausgabe aus Daten läuft durch `esc()`. Die PDF-Datei für ZIP und Mail erzeugt `bericht-pdf.ts` mit pdf-lib; aus der Druckansicht geht es auch über „Als PDF speichern“ im Druckdialog.
 
 ## Mail
 
@@ -41,6 +41,6 @@ Der zuletzt eingegebene Empfänger bleibt je Gerät in `localStorage` (`lagekit.
 
 ## Dateibrowser und Verweise
 
-- Tool **Dateien** (`/tools/dateien/`, auch im Arbeitsbereich): verknüpfte Ordner des aktiven Einsatzes mit Unterordnern, Suche über alle Ordner und Sortierung. Grundlage ist die gespeicherte Dateiliste der letzten Prüfung; gelesen wird eine Datei erst beim Öffnen.
+- Tool **Dateien** (`/app/tools/dateien/`, auch im Arbeitsbereich): verknüpfte Ordner des aktiven Einsatzes mit Unterordnern, Suche über alle Ordner und Sortierung. Grundlage ist die gespeicherte Dateiliste der letzten Prüfung; gelesen wird eine Datei erst beim Öffnen.
 - **Vorschau** (`DateiVorschau` im Layout, aufgerufen mit `dateiZeigen`): Bilder, Videos, Ton, PDF und Text (erste 200 KB), sonst „Neuer Tab“ oder „Speichern“. Pfeiltasten blättern durch die Dateien der Ansicht.
 - **Verweise** im Einsatztagebuch: `[[Ordner/Pfad]]` als reiner Text, damit Druck, CSV und Sicherung lesbar bleiben. In der Liste erscheint er als antippbarer Link. „/“ am Wortanfang im Textfeld (oder die Büroklammer) öffnet die Auswahl; „1/2“ oder „A/B“ lösen nichts aus. Auf einem Gerät ohne den Ordner meldet die Vorschau, dass der Ordner hier nicht verknüpft ist.
