@@ -1,5 +1,5 @@
 import { APP_VERSION } from "@/core/version";
-import { formatDatumZeit, formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDatumZeit, formatDauer, formatTagZeit, formatZeit, formatZeitAmTag, mehrereTage } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { aufenthaltDosis, formatDosis, formatOdl } from "@/tools/strahlenexposition/logic";
 import { groesseText } from "@/core/dateien/ordner";
@@ -59,6 +59,7 @@ function tagebuch(daten: EinsatzDaten): string {
   if (daten.eintraege.length === 0) return `<p class="lk-leer">Keine Einträge.</p>`;
   const nachId = new Map(daten.eintraege.map((e) => [e.id, e]));
   const ersetzt = korrekturen(daten.eintraege);
+  const mehrtaegig = mehrereTage(daten.eintraege.map((e) => e.zeitpunkt));
   const zeilen = chronologisch(daten.eintraege)
     .map((e) => {
       const durch = ersetzt.get(e.id);
@@ -66,7 +67,7 @@ function tagebuch(daten: EinsatzDaten): string {
       const weg = e.von || e.an ? `${esc(e.von || "?")} → ${esc(e.an || "?")}` : "";
       return `<tr>
 <td class="lk-zahl">${e.nr}</td>
-<td class="lk-zahl">${esc(formatZeit(e.zeitpunkt))}</td>
+<td class="lk-zahl">${esc((mehrtaegig ? formatTagZeit : formatZeit)(e.zeitpunkt))}</td>
 <td>${esc(e.art)}</td>
 <td>${weg}</td>
 <td><span${durch ? ' class="lk-durch"' : ""}>${esc(e.inhalt)}</span>${korrigiert ? `<div class="lk-klein">(korrigiert Nr. ${korrigiert.nr})</div>` : ""}${durch ? `<div class="lk-klein">(korrigiert durch Nr. ${durch.nr})</div>` : ""}</td>
@@ -100,7 +101,7 @@ function strahlen(daten: EinsatzDaten, jetzt: Date): string {
 <td>${esc(name.get(a.personId) ?? "?")}</td>
 <td>${esc(a.ort)}</td>
 <td class="lk-zahl">${esc(formatDatumZeit(a.beginn))}</td>
-<td class="lk-zahl">${a.ende ? esc(formatZeit(a.ende)) : `läuft (Stand ${esc(formatZeit(jetzt))})`}</td>
+<td class="lk-zahl">${a.ende ? esc(formatZeitAmTag(a.ende, a.beginn)) : `läuft (Stand ${esc(formatZeitAmTag(jetzt, a.beginn))})`}</td>
 <td class="lk-zahl">${esc(formatDauer(b.dauerH * 60))}</td>
 <td class="lk-zahl">${esc(formatOdl(a.odl, a.odlEinheit))}</td>
 <td class="lk-zahl">${esc(formatDosis(b.dosisMsv))}</td>

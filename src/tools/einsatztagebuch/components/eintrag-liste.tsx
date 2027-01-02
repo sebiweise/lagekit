@@ -4,7 +4,7 @@ import { Pencil } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TextMitVerweisen } from "@/core/dateien/components/text-mit-verweisen";
-import { formatDatumZeit, formatZeit } from "@/lib/zeit";
+import { formatDatumZeit, formatTagZeit, formatZeit, formatZeitAmTag, mehrereTage } from "@/lib/zeit";
 import { cn } from "@/lib/utils";
 import type { Eintrag } from "../schema";
 
@@ -20,6 +20,7 @@ export function EintragListe({
   korrigiertDurch: Map<string, Eintrag>;
   onKorrigieren: (eintrag: Eintrag) => void;
 }) {
+  const mehrtaegig = mehrereTage([...alle.values()].map((e) => e.zeitpunkt));
   return (
     <ol className="flex flex-col divide-y rounded-xl border" reversed>
       {[...eintraege].reverse().map((e) => {
@@ -37,6 +38,11 @@ export function EintragListe({
               <time dateTime={e.zeitpunkt} className="font-mono text-lg leading-tight font-semibold tabular-nums" title={formatDatumZeit(e.zeitpunkt)}>
                 {formatZeit(e.zeitpunkt)}
               </time>
+              {mehrtaegig && (
+                <span className="font-mono text-xs tabular-nums" data-testid="eintrag-tag">
+                  {formatTagZeit(e.zeitpunkt).split(" ")[0]}
+                </span>
+              )}
               <span className="font-mono text-xs text-muted-foreground">Nr. {e.nr}</span>
             </div>
             <div className="flex min-w-0 flex-col gap-1">
@@ -59,7 +65,7 @@ export function EintragListe({
               </p>
               <p className="text-xs text-muted-foreground">
                 {e.verfasser && <>Verfasser: {e.verfasser} · </>}
-                {nachgetragen ? `nachgetragen um ${formatZeit(e.erfasstAm)}` : `erfasst ${formatZeit(e.erfasstAm, true)}`}
+                {nachgetragen ? `nachgetragen um ${formatZeitAmTag(e.erfasstAm, e.zeitpunkt)}` : `erfasst ${formatZeit(e.erfasstAm, true)}`}
               </p>
             </div>
             {ersetzt ? (
