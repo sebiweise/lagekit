@@ -6,7 +6,7 @@ import { DruckenKnopf } from "@/core/export/components/drucken-knopf";
 import { useAktiverEinsatz } from "@/core/einsatz/hooks";
 import { APP_VERSION } from "@/core/version";
 import { cn } from "@/lib/utils";
-import { formatDatumZeit, formatZeit } from "@/lib/zeit";
+import { formatDatumZeit, formatTagZeit, formatZeit, mehrereTage } from "@/lib/zeit";
 import { useEintraege } from "../hooks";
 import { chronologisch, korrekturen } from "../logic";
 
@@ -31,6 +31,7 @@ export function TagebuchDruck() {
   const nachId = new Map(eintraege.map((e) => [e.id, e]));
   const korrigiertDurch = korrekturen(eintraege);
   const erstellt = new Date();
+  const mehrtaegig = mehrereTage(eintraege.map((e) => e.zeitpunkt));
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,7 +77,7 @@ export function TagebuchDruck() {
             return (
               <tr key={e.id} className="break-inside-avoid border-b align-top">
                 <td className="py-1 pr-2 font-mono">{e.nr}</td>
-                <td className="py-1 pr-2 font-mono tabular-nums">{formatZeit(e.zeitpunkt)}</td>
+                <td className="py-1 pr-2 font-mono tabular-nums">{(mehrtaegig ? formatTagZeit : formatZeit)(e.zeitpunkt)}</td>
                 <td className="py-1 pr-2">{e.art}</td>
                 <td className="py-1 pr-2">{e.von || e.an ? `${e.von || "?"} → ${e.an || "?"}` : ""}</td>
                 <td className="py-1 pr-2">
