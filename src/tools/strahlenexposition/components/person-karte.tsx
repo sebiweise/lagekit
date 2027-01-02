@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getDb } from "@/core/db/db";
-import { formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDauer, formatZeitAmTag } from "@/lib/zeit";
 import {
   ampel,
   aufenthaltDosis,
@@ -100,7 +100,7 @@ export function PersonKarte({
         )}
         {doppelt.length > 0 && (
           <p role="status" className="rounded-md border border-warn bg-warn/10 p-3 text-sm" data-testid="ueberschneidung">
-            Aufenthalte überschneiden sich: {doppelt.map((a) => `${a.ort} ab ${formatZeit(a.beginn)}`).join(", ")}. Die Zeit zählt
+            Aufenthalte überschneiden sich: {doppelt.map((a) => `${a.ort} ab ${formatZeitAmTag(a.beginn, jetzt)}`).join(", ")}. Die Zeit zählt
             dort doppelt. Bitte prüfen und den falschen Aufenthalt löschen.
           </p>
         )}
@@ -177,7 +177,7 @@ function LaufenderAufenthalt({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-sm text-muted-foreground">
-            Laufender Aufenthalt seit {formatZeit(aufenthalt.beginn)} · {aufenthalt.ort} ·{" "}
+            Laufender Aufenthalt seit {formatZeitAmTag(aufenthalt.beginn, jetzt)} · {aufenthalt.ort} ·{" "}
             {formatOdl(aufenthalt.odl, aufenthalt.odlEinheit)}
           </p>
           <p className="font-mono text-3xl font-semibold tabular-nums" data-testid="laufende-dosis">
@@ -205,7 +205,7 @@ function LaufenderAufenthalt({
         {restStunden === 0
           ? "Richtwert erreicht: Bereich sofort verlassen."
           : Number.isFinite(restStunden)
-            ? `Verbleibende Zeit bis zum Richtwert: ${formatDauer(restStunden * 60)} (um ${formatZeit(erreicht!)} Uhr)`
+            ? `Verbleibende Zeit bis zum Richtwert: ${formatDauer(restStunden * 60)} (um ${formatZeitAmTag(erreicht!, jetzt)} Uhr)`
             : "Keine Dosisleistung: keine Zeitbegrenzung."}
       </p>
     </div>
@@ -253,8 +253,8 @@ function AufenthaltZeile({ aufenthalt, jetzt }: { aufenthalt: Aufenthalt; jetzt:
   return (
     <TableRow className="border-b align-top" data-testid="aufenthalt-zeile">
       <TableCell className="py-2 pr-3">{aufenthalt.ort}</TableCell>
-      <TableCell className="py-2 pr-3 tabular-nums">{formatZeit(aufenthalt.beginn)}</TableCell>
-      <TableCell className="py-2 pr-3 tabular-nums">{aufenthalt.ende ? formatZeit(aufenthalt.ende) : "läuft"}</TableCell>
+      <TableCell className="py-2 pr-3 tabular-nums">{formatZeitAmTag(aufenthalt.beginn, jetzt)}</TableCell>
+      <TableCell className="py-2 pr-3 tabular-nums">{aufenthalt.ende ? formatZeitAmTag(aufenthalt.ende, aufenthalt.beginn) : "läuft"}</TableCell>
       <TableCell className="py-2 pr-3 tabular-nums">{formatDauer(b.dauerH * 60)}</TableCell>
       <TableCell className="py-2 pr-3 tabular-nums">{formatOdl(aufenthalt.odl, aufenthalt.odlEinheit)}</TableCell>
       <TableCell className="py-2 pr-3">
@@ -280,7 +280,7 @@ function AufenthaltBlock({ aufenthalt, jetzt }: { aufenthalt: Aufenthalt; jetzt:
         <span className="shrink-0 font-mono text-lg font-semibold tabular-nums">{formatDosis(b.dosisMsv)}</span>
       </div>
       <p className="text-sm text-muted-foreground tabular-nums">
-        {formatZeit(aufenthalt.beginn)}–{aufenthalt.ende ? formatZeit(aufenthalt.ende) : "läuft"} ·{" "}
+        {formatZeitAmTag(aufenthalt.beginn, jetzt)}–{aufenthalt.ende ? formatZeitAmTag(aufenthalt.ende, aufenthalt.beginn) : "läuft"} ·{" "}
         {formatDauer(b.dauerH * 60)} · {formatOdl(aufenthalt.odl, aufenthalt.odlEinheit)}
       </p>
       <p className="font-mono text-xs break-words text-muted-foreground">{rechenweg(b)}</p>
