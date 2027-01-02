@@ -118,6 +118,7 @@ Mit Compose: `docker compose pull && docker compose up -d` (holt auch den neuen 
 
 - Weiterleitung alter Adressen aus der Zeit vor `/app/` (bis Version 0.4)
 - `sw.js` und `manifest.webmanifest` ohne Zwischenspeicher, Dateien mit Hash im Namen ein Jahr lang
+- Sicherheits-Kopfzeilen, darunter eine Content-Security-Policy; Einbettung in andere Seiten ist gesperrt
 - `404.html` für unbekannte Adressen, Healthcheck auf `/`
 - Weiterleitung von `/api/vermittlung/` an einen eigenen Kurzcode-Dienst (nur mit `selbst` genutzt)
 

@@ -5,6 +5,7 @@ import { stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SICHERHEITS_KOPFZEILEN } from "./kopfzeilen.mjs";
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -56,6 +57,7 @@ export function serveOut({ root, port = 3000, host = "127.0.0.1", basis = "" } =
     res.writeHead(status, {
       "Content-Type": TYPES[path.extname(body)] ?? "application/octet-stream",
       "Cache-Control": "no-cache",
+      ...SICHERHEITS_KOPFZEILEN,
     });
     createReadStream(body).on("error", () => res.end()).pipe(res);
   });
