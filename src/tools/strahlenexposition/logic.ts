@@ -5,7 +5,8 @@
  * Grundformel bei konstanter Ortsdosisleistung (ODL):
  *   D = Ḣ · t            Dosis = Ortsdosisleistung × Aufenthaltsdauer
  *   D_gesamt = Σ Ḣᵢ · tᵢ
- *   t_max = (D_Richtwert − D_bisher) / Ḣ
+ *   D_maßgeblich = Σ max(Ḣᵢ · tᵢ, Dosimeterᵢ)
+ *   t_max = (D_Richtwert − D_maßgeblich) / Ḣ
  *
  * Intern wird immer in mSv und Stunden gerechnet.
  */
@@ -70,14 +71,22 @@ export function dosimeterSumme(aufenthalte: Aufenthalt[]): number | null {
 }
 
 /**
+ * Maßgebliche Dosis in mSv, für Ampel, Restdosis und Vorplanung: je Aufenthalt zählt der
+ * höhere Wert aus Berechnung und Dosimeter, erst danach wird summiert. Die beiden Summen
+ * zu vergleichen wäre falsch, weil Dosimeterwerte für einzelne Aufenthalte fehlen können.
+ */
+export function massgeblicheDosis(aufenthalte: Aufenthalt[], jetzt: Date): number {
+  return aufenthalte.reduce((summe, a) => summe + Math.max(aufenthaltDosis(a, jetzt).dosisMsv, a.dosimeterMsv ?? 0), 0);
+}
+
+/**
  * Ampel gegen einen Richtwert: Rot ab Erreichen des Richtwerts,
  * Gelb ab `WARN_ANTEIL` des Richtwerts, sonst Grün.
- * Wird die Dosimeteranzeige mit übergeben, zählt der höhere der beiden Werte.
+ * Erwartet die maßgebliche Dosis (`massgeblicheDosis`).
  */
-export function ampel(dosisMsv: number, richtwertMsv: number, dosimeterMsv: number | null = null): Ampel {
-  const massgeblich = Math.max(dosisMsv, dosimeterMsv ?? 0);
-  if (massgeblich >= richtwertMsv) return "rot";
-  if (massgeblich >= richtwertMsv * WARN_ANTEIL) return "gelb";
+export function ampel(massgeblichMsv: number, richtwertMsv: number): Ampel {
+  if (massgeblichMsv >= richtwertMsv) return "rot";
+  if (massgeblichMsv >= richtwertMsv * WARN_ANTEIL) return "gelb";
   return "gruen";
 }
 

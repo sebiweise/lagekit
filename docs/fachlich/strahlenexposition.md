@@ -9,14 +9,16 @@ Bei gleichbleibender Ortsdosisleistung (ODL) gilt je Aufenthalt:
 ```
 D = Ḣ · t                     Dosis = Ortsdosisleistung × Aufenthaltsdauer
 D_gesamt = Σ Ḣᵢ · tᵢ           Summe über alle Aufenthalte einer Person
-t_max = (D_Richtwert − D_bisher) / Ḣ    Vorplanung: zulässige Aufenthaltsdauer
+D_maßgeblich = Σ max(Dᵢ, Dosimeterᵢ)    Dosis für Ampel, Restdosis und Vorplanung
+t_max = (D_Richtwert − D_maßgeblich) / Ḣ    Vorplanung: zulässige Aufenthaltsdauer
 ```
 
 - Gerechnet wird intern in mSv und Stunden. Die ODL wird mit ihrer Einheit (µSv/h, mSv/h oder Sv/h) gespeichert und erst beim Rechnen umgerechnet (1 Sv/h = 1000 mSv/h, 1 mSv/h = 1000 µSv/h).
 - Ändert sich die ODL oder der Ort während eines Aufenthalts, endet der laufende Aufenthalt und ein neuer beginnt zum selben Zeitpunkt. Das geht je Person oder für einen ganzen Trupp.
 - Laufende Aufenthalte werden bis zur aktuellen Gerätezeit gerechnet.
+- Liegt der Beginn wegen abweichender Geräteuhren beim Beenden noch in der Zukunft, endet der Aufenthalt mit seinem Beginn.
 - Jede Dosis zeigt ihren Rechenweg, z. B. `D = 0,600 mSv/h × 0,5000 h = 0,300 mSv`.
-- Ein abgelesener Dosimeterwert wird zusätzlich gespeichert und neben dem berechneten Wert angezeigt. Für die Ampel zählt der höhere der beiden Werte.
+- Ein abgelesener Dosimeterwert wird zusätzlich gespeichert und neben dem berechneten Wert angezeigt. Für Ampel, Restdosis und Vorplanung zählt je Aufenthalt der höhere der beiden Werte; erst danach wird summiert. Beispiel: Aufenthalt A berechnet 5 mSv, Dosimeter 15 mSv, Aufenthalt B berechnet 10 mSv ohne Dosimeterwert: maßgeblich sind 15 + 10 = 25 mSv.
 - Ampel: Grün unter 80 % des Richtwerts, Gelb ab 80 %, Rot ab Erreichen des Richtwerts. Die Schwelle steht als `WARN_ANTEIL` in `src/tools/strahlenexposition/logic.ts`.
 - Grenzen der Rechnung: Sie unterstellt eine konstante ODL je Aufenthalt und kennt weder Inkorporation noch Kontamination. Sie ersetzt kein Dosimeter.
 

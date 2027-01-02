@@ -9,7 +9,7 @@
  */
 import { dienstEndpunkt } from "../src/core/sync/dienst-adresse.js";
 import { upstashSpeicher, vermitteln } from "../src/core/sync/vermittlung-dienst.js";
-import { CORS, json, vermittlungBeantworten } from "../src/core/sync/vermittlung-http.js";
+import { CORS, inhaltBegrenzt, json, vermittlungBeantworten } from "../src/core/sync/vermittlung-http.js";
 
 /** Ziel für die Weiterleitung, wenn hier kein Speicher eingerichtet ist. */
 function weiterleitungsZiel(request: Request): string | null {
@@ -33,10 +33,12 @@ async function bearbeiten(request: Request): Promise<Response> {
   if (!ziel) return json({ fehler: "Der Vermittlungsdienst ist nicht eingerichtet." }, 503);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
+    const inhalt = await inhaltBegrenzt(request);
+    if (inhalt === null) return json({ fehler: "Anfrage zu groß." }, 413);
     const antwort = await fetch(ziel, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: await request.text(),
+      body: inhalt,
     });
     return json(await antwort.json(), antwort.status);
   } catch (e) {
