@@ -19,11 +19,16 @@ export interface KompaktesSdp {
   k: [string, number][];
 }
 
+/** Zeichen für ice-ufrag und ice-pwd nach RFC 8839 (`ice-char`). */
+const ICE = /^[A-Za-z0-9+/]+$/;
+
+// Die Angaben landen zeilenweise im SDP. Nur die dort vorgesehenen Zeichen zulassen,
+// damit ein fremder Code keine eigenen Zeilen einschleusen kann.
 const kompaktSchema = z.object({
-  u: z.string().min(1),
-  p: z.string().min(1),
+  u: z.string().min(4).max(256).regex(ICE),
+  p: z.string().min(22).max(256).regex(ICE),
   f: z.string().regex(/^[0-9a-f]{64}$/),
-  k: z.array(z.tuple([z.string().min(1), z.number().int().min(1).max(65535)])).max(8),
+  k: z.array(z.tuple([z.string().max(255).regex(/^[A-Za-z0-9.:-]+$/), z.number().int().min(1).max(65535)])).max(8),
 });
 
 export class VerbindungscodeFehler extends Error {
@@ -84,6 +89,10 @@ export function sdpAufbauen(daten: KompaktesSdp, art: "offer" | "answer"): strin
   ].join("\r\n");
 }
 
+/** Ein echter Code hat unter 1 KB; die Grenzen halten nur Unsinn fern. */
+const MAX_CODE_LAENGE = 10_000;
+const MAX_ENTPACKT = 64_000;
+
 async function komprimieren(text: string): Promise<Uint8Array> {
   const strom = new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"));
   return new Uint8Array(await new Response(strom).arrayBuffer());
@@ -91,7 +100,20 @@ async function komprimieren(text: string): Promise<Uint8Array> {
 
 async function entpacken(daten: Uint8Array): Promise<string> {
   const strom = new Blob([daten as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-  return new Response(strom).text();
+  const leser = (strom as ReadableStream<Uint8Array>).getReader();
+  const dekoder = new TextDecoder();
+  let text = "";
+  let groesse = 0;
+  for (;;) {
+    const { done, value } = await leser.read();
+    if (done) return text + dekoder.decode();
+    groesse += value.byteLength;
+    if (groesse > MAX_ENTPACKT) {
+      await leser.cancel().catch(() => {});
+      throw new Error("Inhalt zu groß");
+    }
+    text += dekoder.decode(value, { stream: true });
+  }
 }
 
 function base64url(bytes: Uint8Array): string {
@@ -119,6 +141,7 @@ export async function codeLesen<T>(praefix: string, code: string, schema: z.ZodT
   if (!bereinigt.startsWith(`${praefix}.`)) {
     throw new VerbindungscodeFehler("Das ist nicht der erwartete Lagekit-Code.");
   }
+  if (bereinigt.length > MAX_CODE_LAENGE) throw new VerbindungscodeFehler("Der Code ist zu lang.");
   let roh: unknown;
   try {
     roh = JSON.parse(await entpacken(vonBase64url(bereinigt.slice(praefix.length + 1))));
