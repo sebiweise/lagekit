@@ -3,7 +3,10 @@
 # Für den Offline-Modus braucht der Browser HTTPS (oder localhost), z. B. über
 # einen Reverse-Proxy davor. Siehe README, Abschnitt „Selbst betreiben“.
 
-FROM node:26-alpine AS deps
+# Abhängigkeiten und Build laufen immer auf der Plattform des Build-Rechners: Das Ergebnis
+# (statische Dateien, ein JavaScript-Modul) ist für amd64 und arm64 gleich. Ein Build in
+# der arm64-Emulation dauert lange und bricht zeitweise ab.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS deps
 WORKDIR /app
 # pnpm in der Version aus package.json (packageManager); Corepack fehlt ab Node 25.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./

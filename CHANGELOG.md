@@ -11,6 +11,11 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.18.1] - 2027-01-02
+
+### Behoben
+- Docker-Image: Der Build für ARM-Geräte wie den Raspberry Pi bricht nicht mehr zeitweise ab.
+
 ## [0.18.0] - 2027-01-02
 
 ### Neu
