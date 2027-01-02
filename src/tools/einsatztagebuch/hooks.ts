@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { getDb } from "@/core/db/db";
 import { vonAnVorschlaege } from "./logic";
-import { eintraege, verfasserLesen } from "./repository";
+import { eintraege, offeneWiedervorlagen, verfasserLesen } from "./repository";
 
 /** Alle Einträge des Einsatzes, nach Nummer aufsteigend. */
 export function useEintraege(einsatzId: string | undefined) {
@@ -14,6 +14,11 @@ export function useEintraege(einsatzId: string | undefined) {
         : [],
     [einsatzId],
   );
+}
+
+/** Offene Wiedervorlagen des Einsatzes, die nächste zuerst. */
+export function useWiedervorlagen(einsatzId: string) {
+  return useLiveQuery(() => offeneWiedervorlagen(getDb(), einsatzId), [einsatzId]);
 }
 
 export function useVerfasser() {

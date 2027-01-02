@@ -33,11 +33,14 @@ export function Schnellerfassung({
   verfasserGespeichert,
   korrektur,
   onKorrekturEnde,
+  vorgabe,
 }: {
   einsatzId: string;
   verfasserGespeichert: string;
   korrektur: Eintrag | null;
   onKorrekturEnde: () => void;
+  /** Text einer erledigten Wiedervorlage; jede neue Vorgabe kommt in die Eingabezeile. */
+  vorgabe?: { text: string } | null;
 }) {
   const [fehler, setFehler] = useState<string | null>(null);
   const form = useForm({
@@ -131,6 +134,15 @@ export function Schnellerfassung({
     }
     inhaltFeld.current?.focus();
   }, [korrektur, form]);
+
+  // Erledigte Wiedervorlage: Text übernehmen, schon Getipptes bleibt davor stehen.
+  useEffect(() => {
+    if (!vorgabe) return;
+    const davor = form.getValues("inhalt").trim();
+    form.setValue("inhalt", davor ? `${davor} ${vorgabe.text}` : vorgabe.text);
+    inhaltFeld.current?.scrollIntoView({ block: "center" });
+    inhaltFeld.current?.focus();
+  }, [vorgabe, form]);
 
   async function absenden(werte: z.output<typeof eintragFormularSchema>) {
     setFehler(null);

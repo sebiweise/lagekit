@@ -1,13 +1,19 @@
 import type { Table } from "dexie";
 import type { LagekitDB } from "@/core/db/db";
 import { naechsteNummer } from "./logic";
+import { faelligkeit, offene, SPAETER_MIN, wiedervorlageSchema, type Wann, type Wiedervorlage } from "./wiedervorlagen";
 import { eintragSchema, type Eintrag, type EintragArt } from "./schema";
 
 export const TABELLE_EINTRAEGE = "tagebuchEintraege";
+export const TABELLE_WIEDERVORLAGEN = "tagebuchWiedervorlagen";
 const VERFASSER_SCHLUESSEL = "einsatztagebuch.verfasser";
 
 export function eintraege(db: LagekitDB): Table<Eintrag, string> {
   return db.table(TABELLE_EINTRAEGE);
+}
+
+export function wiedervorlagen(db: LagekitDB): Table<Wiedervorlage, string> {
+  return db.table(TABELLE_WIEDERVORLAGEN);
 }
 
 export interface EintragEingabe {
@@ -64,4 +70,65 @@ export async function verfasserLesen(db: LagekitDB): Promise<string> {
 
 export async function verfasserSpeichern(db: LagekitDB, verfasser: string): Promise<void> {
   await db.einstellungen.put({ schluessel: VERFASSER_SCHLUESSEL, wert: verfasser.trim() });
+}
+
+/** Legt eine Wiedervorlage an; mit `wiederholen` beginnt sie nach jedem Erledigen neu. */
+export async function wiedervorlageAnlegen(
+  db: LagekitDB,
+  eingabe: { einsatzId: string; text: string; wann: Wann; wiederholen?: boolean },
+  jetzt: Date = new Date(),
+): Promise<Wiedervorlage> {
+  const { einsatzId, text, wann, wiederholen = false } = eingabe;
+  const neu = wiedervorlageSchema.parse({
+    id: crypto.randomUUID(),
+    einsatzId,
+    text,
+    faelligAm: faelligkeit(jetzt, wann).toISOString(),
+    intervallMin: wiederholen && wann.art === "minuten" ? wann.minuten : null,
+    erstelltAm: jetzt.toISOString(),
+    erledigtAm: null,
+  });
+  await wiedervorlagen(db).add(neu);
+  return neu;
+}
+
+function wiedervorlageAendern(db: LagekitDB, id: string, aenderung: (w: Wiedervorlage) => Partial<Wiedervorlage>): Promise<void> {
+  return db.transaction("rw", wiedervorlagen(db), async () => {
+    const alt = await wiedervorlagen(db).get(id);
+    // Hat ein anderes Gerät sie gerade erledigt, bleibt sie erledigt.
+    if (!alt || alt.erledigtAm !== null) return;
+    await wiedervorlagen(db).put(wiedervorlageSchema.parse({ ...alt, ...aenderung(alt) }));
+  });
+}
+
+/** Erledigt die Wiedervorlage. Eine wiederkehrende läuft ab jetzt neu, sonst ist sie abgeschlossen. */
+export function wiedervorlageErledigen(db: LagekitDB, id: string, jetzt: Date = new Date()): Promise<void> {
+  return wiedervorlageAendern(db, id, (w) =>
+    w.intervallMin
+      ? { faelligAm: faelligkeit(jetzt, { art: "minuten", minuten: w.intervallMin }).toISOString() }
+      : { erledigtAm: jetzt.toISOString() },
+  );
+}
+
+/** Erinnert in einigen Minuten erneut, gerechnet ab jetzt oder ab der späteren Fälligkeit. */
+export function wiedervorlageVerschieben(
+  db: LagekitDB,
+  id: string,
+  jetzt: Date = new Date(),
+  minuten: number = SPAETER_MIN,
+): Promise<void> {
+  return wiedervorlageAendern(db, id, (w) => {
+    const ab = new Date(Math.max(jetzt.getTime(), Date.parse(w.faelligAm)));
+    return { faelligAm: faelligkeit(ab, { art: "minuten", minuten }).toISOString() };
+  });
+}
+
+/** Beendet die Wiedervorlage endgültig, auch eine wiederkehrende. */
+export function wiedervorlageBeenden(db: LagekitDB, id: string, jetzt: Date = new Date()): Promise<void> {
+  return wiedervorlageAendern(db, id, () => ({ erledigtAm: jetzt.toISOString() }));
+}
+
+/** Offene Wiedervorlagen eines Einsatzes, die nächste zuerst. */
+export async function offeneWiedervorlagen(db: LagekitDB, einsatzId: string): Promise<Wiedervorlage[]> {
+  return offene(await wiedervorlagen(db).where("einsatzId").equals(einsatzId).toArray());
 }

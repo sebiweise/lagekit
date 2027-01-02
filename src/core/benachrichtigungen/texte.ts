@@ -1,4 +1,5 @@
 import type { Eintrag } from "@/tools/einsatztagebuch/schema";
+import { restText, terminText, type Wiedervorlage } from "@/tools/einsatztagebuch/wiedervorlagen";
 import { formatDosis, WARN_ANTEIL, type Ampel } from "@/tools/strahlenexposition/logic";
 import type { BenachrichtigungEingabe } from "./verlauf";
 
@@ -40,6 +41,21 @@ export function tagebuchMeldung(neu: readonly Eintrag[]): BenachrichtigungEingab
     ...basis,
     titel: `${neu.length} neue Einträge im Tagebuch`,
     text: kuerzen(neu.map((e) => `Nr. ${e.nr}: ${e.inhalt}`).join(" · ")),
+  };
+}
+
+export const wiedervorlageKennung = (id: string) => `wiedervorlage:${id}`;
+
+/** Erinnerung an eine fällige Wiedervorlage; eine erneute Erinnerung ersetzt die vorige. */
+export function wiedervorlageMeldung(w: Wiedervorlage, jetzt: Date): BenachrichtigungEingabe {
+  return {
+    art: "wiedervorlage",
+    titel: kuerzen(w.text),
+    text: `Wiedervorlage ${terminText(w, jetzt)}, ${restText(w, jetzt)}.`,
+    href: TAGEBUCH_PFAD,
+    linkText: "Wiedervorlagen ansehen",
+    wichtig: true,
+    kennung: wiedervorlageKennung(w.id),
   };
 }
 

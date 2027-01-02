@@ -69,6 +69,14 @@ export const migrations: Migration[] = [
       ordner: "id, einsatzId",
     },
   },
+  {
+    version: 7,
+    beschreibung: "Neue Tabelle für Wiedervorlagen im Einsatztagebuch. Vorhandene Daten bleiben unverändert.",
+    stores: {
+      // Tool Einsatztagebuch (src/tools/einsatztagebuch/wiedervorlagen.ts).
+      tagebuchWiedervorlagen: "id, einsatzId",
+    },
+  },
 ];
 
 /** Neueste Schema-Version, die dieser Build mitbringt. */

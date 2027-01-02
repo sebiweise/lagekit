@@ -11,6 +11,15 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.16.0] - 2027-01-02
+
+### Neu
+- Wiedervorlagen im Einsatztagebuch: „Lagemeldung in 30 min“, „Trupp abfragen alle 10 min“ oder eine feste Uhrzeit. Lagekit erinnert auf jeder Seite und fasst alle 5 Minuten nach, bis die Wiedervorlage erledigt oder verschoben ist. Beim Erledigen lässt sich der Text direkt ins Tagebuch übernehmen.
+- In einer gemeinsamen Sitzung erinnern alle Geräte, in der Sicherung sind Wiedervorlagen enthalten. Die Erinnerung kommt nur, solange Lagekit geöffnet und sichtbar ist.
+
+### Geändert
+- Die Rückfrage beim Abschließen eines Einsatzes nennt auch offene Wiedervorlagen.
+
 ## [0.15.1] - 2027-01-02
 
 ### Geändert

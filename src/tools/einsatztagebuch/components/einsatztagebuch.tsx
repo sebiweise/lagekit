@@ -16,6 +16,7 @@ import { filtern, korrekturen } from "../logic";
 import { EINTRAG_ARTEN, type Eintrag, type EintragArt } from "../schema";
 import { EintragListe } from "./eintrag-liste";
 import { Schnellerfassung } from "./schnellerfassung";
+import { Wiedervorlagen } from "./wiedervorlagen";
 
 export function Einsatztagebuch() {
   const einsatz = useAktiverEinsatz();
@@ -24,6 +25,7 @@ export function Einsatztagebuch() {
   const [arten, setArten] = useState<Set<EintragArt>>(new Set());
   const [suche, setSuche] = useState("");
   const [korrektur, setKorrektur] = useState<Eintrag | null>(null);
+  const [vorgabe, setVorgabe] = useState<{ text: string } | null>(null);
   const suchfeld = useRef<HTMLInputElement>(null);
 
   // „/“ springt zur Suche, außer beim Tippen in einem Feld.
@@ -70,9 +72,12 @@ export function Einsatztagebuch() {
             verfasserGespeichert={verfasser}
             korrektur={korrektur}
             onKorrekturEnde={() => setKorrektur(null)}
+            vorgabe={vorgabe}
           />
         </CardContent>
       </Card>
+
+      {einsatz.status === "aktiv" && <Wiedervorlagen einsatzId={einsatz.id} onEintragen={(text) => setVorgabe({ text })} />}
 
       <div className="flex flex-col gap-3">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">

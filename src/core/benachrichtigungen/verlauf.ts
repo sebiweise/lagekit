@@ -6,7 +6,7 @@
 
 import { aktuellerPfad } from "@/core/pwa/adressen";
 
-export const ARTEN = ["tagebuch", "dosis", "dateien", "update", "sitzung"] as const;
+export const ARTEN = ["tagebuch", "wiedervorlage", "dosis", "dateien", "update", "sitzung"] as const;
 export type BenachrichtigungArt = (typeof ARTEN)[number];
 
 export interface Benachrichtigung {
@@ -49,6 +49,7 @@ export type Anzeige = (b: Benachrichtigung, wichtig: boolean) => void;
 let verlauf: readonly Benachrichtigung[] = verlaufLaden();
 let einstellungen: Einstellungen = einstellungenLaden();
 let anzeige: Anzeige | null = null;
+let ausblenden: ((id: string) => void) | null = null;
 const hoerer = new Set<() => void>();
 
 function speicher(art: "session" | "local"): Storage | null {
@@ -111,6 +112,14 @@ export function benachrichtigen(eingabe: BenachrichtigungEingabe, jetzt: Date = 
   return b;
 }
 
+/** Hat sich eine Meldung erledigt (z. B. auf einem anderen Gerät), verschwindet die Einblendung; im Verlauf bleibt sie. */
+export function zurueckziehen(kennung: string): void {
+  ausblenden?.(kennung);
+  if (!verlauf.some((b) => b.id === kennung && !b.gelesen)) return;
+  verlauf = verlauf.map((b) => (b.id === kennung ? { ...b, gelesen: true } : b));
+  geaendert();
+}
+
 export function alleGelesen(): void {
   if (verlauf.every((b) => b.gelesen)) return;
   verlauf = verlauf.map((b) => (b.gelesen ? b : { ...b, gelesen: true }));
@@ -132,8 +141,9 @@ export function einstellungenSetzen(teil: Partial<Einstellungen>): void {
   for (const h of hoerer) h();
 }
 
-export function anzeigeSetzen(a: Anzeige | null): void {
+export function anzeigeSetzen(a: Anzeige | null, aus: ((id: string) => void) | null = null): void {
   anzeige = a;
+  ausblenden = aus;
 }
 
 export const benachrichtigungen = {
@@ -156,4 +166,5 @@ export function _zuruecksetzen(): void {
   verlauf = [];
   einstellungen = STANDARD;
   anzeige = null;
+  ausblenden = null;
 }

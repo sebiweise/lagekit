@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  AlarmClock,
   ArrowRightLeft,
   ExternalLink,
   FileText,
@@ -344,6 +345,14 @@ function einsatzBefehle(
       stichworte: ["Einsatztagebuch", "Meldung", "Notiz", "neu"],
       icon: NotebookPen,
       ausfuehren: auftrag("/app/tools/einsatztagebuch/", "tagebuch-eintrag"),
+    });
+    befehle.push({
+      id: "wiedervorlage-neu",
+      text: "Wiedervorlage anlegen",
+      hinweis: "Erinnerung nach Minuten, zu einer Uhrzeit oder regelmäßig",
+      stichworte: ["Zeitgeber", "Timer", "Wecker", "Erinnerung", "Lagemeldung", "abfragen"],
+      icon: AlarmClock,
+      ausfuehren: auftrag("/app/tools/einsatztagebuch/", "wiedervorlage-neu"),
     });
   }
   befehle.push({
