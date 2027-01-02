@@ -4,7 +4,7 @@ import { APP_VERSION } from "@/core/version";
 import { formatDatumZeit, formatDauer, formatTagZeit, formatZeit, formatZeitAmTag, mehrereTage } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { aufenthaltDosis, formatDosis, formatOdl } from "@/tools/strahlenexposition/logic";
-import { AMPEL_TEXT, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
+import { BEWERTUNG_HINWEIS, bewertungText, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
 
 /**
  * Einsatzbericht als echtes PDF, im Browser erzeugt (pdf-lib, ohne Server und
@@ -320,7 +320,7 @@ export async function berichtPdf(
           { text: formatDosis(d.dosisMsv) },
           { text: d.dosimeterMsv === null ? "–" : formatDosis(d.dosimeterMsv) },
           { text: `${d.richtwert.bezeichnung}: ${d.richtwert.grenzeMsv} mSv` },
-          { text: AMPEL_TEXT[d.ampel] },
+          { text: bewertungText(d) },
         ],
       })),
     );
@@ -358,7 +358,7 @@ export async function berichtPdf(
       );
     }
     s.abstand(4);
-    s.text("Berechnung D = H x t je Aufenthalt bei gleichbleibender Ortsdosisleistung.", { groesse: 7.5, farbe: GRAU });
+    s.text(`Berechnung D = H x t je Aufenthalt bei gleichbleibender Ortsdosisleistung. ${BEWERTUNG_HINWEIS}`, { groesse: 7.5, farbe: GRAU });
   }
 
   if (daten.suchen.length > 0) {

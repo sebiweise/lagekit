@@ -1,6 +1,6 @@
 "use client";
 
-import { Square, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Collapsible, CollapsibleContent, CollapsibleZeile } from "@/components/ui/collapsible";
 import {
   AlertDialog,
@@ -27,13 +27,13 @@ import {
   formatDosis,
   formatOdl,
   gesamtdosis,
+  massgeblicheDosis,
   maxAufenthaltStunden,
   rechenweg,
   restdosis,
   richtwertErreichtUm,
 } from "../logic";
 import {
-  aufenthaltBeenden,
   aufenthaltLoeschen,
   personAendern,
   personLoeschen,
@@ -41,6 +41,7 @@ import {
 import type { Aufenthalt, Person, Richtwert } from "../schema";
 import { AmpelBadge } from "./ampel-badge";
 import { DosimeterFeld } from "./dosimeter-feld";
+import { AufenthaltBeenden } from "./aufenthalt-beenden";
 import { AufenthaltNachtragen } from "./aufenthalt-nachtragen";
 import { AufenthaltStart } from "./aufenthalt-start";
 
@@ -60,8 +61,9 @@ export function PersonKarte({
   const gesamt = gesamtdosis(aufenthalte, jetzt);
   const gemessen = dosimeterSumme(aufenthalte);
   const laufend = aufenthalte.find((a) => a.ende === null);
-  const zustand = ampel(gesamt, richtwert.grenzeMsv, gemessen);
-  const rest = restdosis(Math.max(gesamt, gemessen ?? 0), richtwert.grenzeMsv);
+  const massgeblich = massgeblicheDosis(aufenthalte, jetzt);
+  const zustand = ampel(massgeblich, richtwert.grenzeMsv);
+  const rest = restdosis(massgeblich, richtwert.grenzeMsv);
   return (
     <Card id={`person-${person.id}`} data-testid="person-karte" data-person={person.name} className="scroll-mt-32">
       <CardHeader>
@@ -78,6 +80,13 @@ export function PersonKarte({
           <Kennzahl titel="Richtwert" wert={`${richtwert.grenzeMsv} mSv`} />
           <Kennzahl titel="Restdosis" wert={formatDosis(rest)} />
         </dl>
+        {/* Nur wenn ein Dosimeterwert über der Berechnung liegt; sonst wäre es dieselbe Zahl noch einmal. */}
+        {massgeblich > gesamt && (
+          <p className="text-sm" data-testid="massgebliche-dosis">
+            Für Ampel und Restdosis zählt: <span className="font-mono font-semibold tabular-nums">{formatDosis(massgeblich)}</span>{" "}
+            (je Aufenthalt der höhere Wert aus Berechnung und Dosimeter)
+          </p>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {laufend ? (
@@ -179,14 +188,7 @@ function LaufenderAufenthalt({
           </p>
           <p className="font-mono text-sm text-muted-foreground">{rechenweg(b)}</p>
         </div>
-        <Button
-          variant="destructive"
-          size="lg"
-          className="w-full sm:w-auto"
-          onClick={() => void aufenthaltBeenden(getDb(), [personId])}
-        >
-          <Square /> Aufenthalt beenden
-        </Button>
+        <AufenthaltBeenden personIds={[personId]}>Aufenthalt beenden</AufenthaltBeenden>
       </div>
       <Collapsible className="rounded-md border bg-background px-3 py-1">
         <CollapsibleZeile className="font-medium">Neuer Messwert oder Ortswechsel</CollapsibleZeile>

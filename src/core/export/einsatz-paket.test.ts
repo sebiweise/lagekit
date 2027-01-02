@@ -4,7 +4,7 @@ import { einsatzAnlegen } from "@/core/einsatz/repository";
 import { tagebuchCsv } from "@/tools/einsatztagebuch/export";
 import { eintragHinzufuegen } from "@/tools/einsatztagebuch/repository";
 import { sucheSpeichern } from "@/tools/recherche/repository";
-import { aufenthaltStarten, personAnlegen } from "@/tools/strahlenexposition/repository";
+import { aufenthalte, aufenthaltStarten, dosimeterSetzen, personAnlegen } from "@/tools/strahlenexposition/repository";
 import { berichtHtml, esc } from "./bericht";
 import { einsatzDatenLaden, einsatzSicherung, kurzbericht, paketDateiname, paketInhalt } from "./einsatz-paket";
 import { exportDateiLesen } from "./json";
@@ -70,6 +70,16 @@ describe("Einsatz-Paket", () => {
     expect(html).toContain("0,100 mSv"); // 100 µSv/h × 1 h
     expect(html).not.toMatch(/<script/i);
     expect(esc(`"'<>&`)).toBe("&quot;&#39;&lt;&gt;&amp;");
+  });
+
+  it("bewertet mit dem höheren Wert je Aufenthalt und nennt ihn", async () => {
+    const { db, einsatz } = await beispiel();
+    const [aufenthalt] = await aufenthalte(db).toArray();
+    await dosimeterSetzen(db, aufenthalt.id, 90);
+    const daten = (await einsatzDatenLaden(db, einsatz.id))!;
+    const jetzt = new Date("2026-11-15T09:00:00Z");
+    expect(berichtHtml(daten, { jetzt })).toContain("ab 80 % des Richtwerts (maßgeblich 90,000 mSv)");
+    expect(kurzbericht(daten, jetzt)).toContain("0,100 mSv, Dosimeter 90,000 mSv, maßgeblich 90,000 mSv, ab 80 %");
   });
 
   it("nennt bei Einsätzen über Mitternacht den Tag und schreibt CSV in Ortszeit", async () => {

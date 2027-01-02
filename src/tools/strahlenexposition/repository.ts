@@ -102,7 +102,11 @@ export async function aufenthaltStarten(
   });
 }
 
-/** Beendet laufende Aufenthalte der genannten Personen. */
+/**
+ * Beendet laufende Aufenthalte der genannten Personen. Hat ein Gerät mit vorgehender Uhr
+ * den Aufenthalt gestartet, liegt der Beginn hier noch in der Zukunft; dann endet er mit
+ * dem Beginn, statt sich gar nicht beenden zu lassen.
+ */
 export async function aufenthaltBeenden(
   db: LagekitDB,
   personIds: string[],
@@ -113,7 +117,8 @@ export async function aufenthaltBeenden(
     for (const personId of personIds) {
       const offen = await laufender(db, personId);
       if (!offen) continue;
-      await aufenthalte(db).put(aufenthaltSchema.parse({ ...offen, ende: jetzt.toISOString() }));
+      const ende = new Date(Math.max(jetzt.getTime(), new Date(offen.beginn).getTime()));
+      await aufenthalte(db).put(aufenthaltSchema.parse({ ...offen, ende: ende.toISOString() }));
       anzahl++;
     }
     return anzahl;

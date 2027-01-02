@@ -15,6 +15,7 @@ import {
   formatDosis,
   formatOdl,
   gesamtdosis,
+  massgeblicheDosis,
   rechenweg,
 } from "../logic";
 
@@ -57,6 +58,7 @@ export function Dosisnachweis() {
         const richtwert = richtwerte.find((r) => r.id === person.richtwertId) ?? richtwerte[0];
         const gesamt = gesamtdosis(liste, erstellt);
         const gemessen = dosimeterSumme(liste);
+        const massgeblich = massgeblicheDosis(liste, erstellt);
         return (
           <article
             key={person.id}
@@ -143,8 +145,9 @@ export function Dosisnachweis() {
             </Table>
 
             <p className="text-sm">
-              Bewertung: {AMPEL_TEXT[ampel(gesamt, richtwert.grenzeMsv, gemessen)]}. Berechnung D = Ḣ × t je Aufenthalt bei
-              gleichbleibender Ortsdosisleistung.
+              Bewertung: {AMPEL_TEXT[ampel(massgeblich, richtwert.grenzeMsv)]}, maßgeblich {formatDosis(massgeblich)} (je Aufenthalt
+              der höhere Wert aus Berechnung und Dosimeter). Berechnung D = Ḣ × t je Aufenthalt bei gleichbleibender
+              Ortsdosisleistung.
             </p>
 
             <div className="mt-8 grid grid-cols-2 gap-8 text-sm">

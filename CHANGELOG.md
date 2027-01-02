@@ -20,6 +20,44 @@ Regeln für diese Datei:
 ### Behoben
 - Dateinamen von Sicherung, ZIP, Bericht und CSV tragen kurz nach Mitternacht nicht mehr das Datum von gestern.
 
+## [0.11.4] - 2027-01-02
+
+### Behoben
+
+- Einsatztagebuch beim Import: Wurde ein Einsatz auf zwei Geräten getrennt weitergeführt, konnten nach dem Einlesen der Sicherung mehrere Einträge dieselbe laufende Nummer haben. Jetzt bekommt der hinzukommende Eintrag die nächste freie Nummer, und die App sagt, wie viele Einträge das betrifft.
+- Einsatztagebuch beim gemeinsamen Arbeiten: Der Host nimmt zu vorhandenen Einträgen keine Änderungen und Löschungen von anderen Geräten mehr an. Korrekturen gehen wie bisher als neuer Eintrag.
+
+## [0.11.3] - 2027-01-02
+
+### Geändert
+
+- Docker-Image, Vercel, Cloudflare und Netlify liefern Lagekit jetzt mit denselben Sicherheits-Kopfzeilen aus. Der Browser lädt damit keine Skripte von fremden Adressen, und andere Seiten können Lagekit nicht einbetten. Wer einen eigenen Webserver betreibt, findet die Werte unter Dokumentation → Statisches Hosting. GitHub Pages kann keine Kopfzeilen setzen.
+
+### Behoben
+
+- Docker: Die Karte und die Adresssuche senden wieder die Angabe, von welcher Domain sie kommen. OpenStreetMap verlangt das und kann Anfragen ohne sie ablehnen.
+
+## [0.11.2] - 2027-01-02
+
+### Geändert
+
+- Eigener Kurzcode-Dienst mit Docker Compose: Die neue Einstellung `LAGEKIT_PROXIES` sagt dem Dienst, wie viele eigene Proxys davorstehen (Standard 1). Wer einen Reverse-Proxy für HTTPS davor betreibt, setzt sie auf 2, sonst teilen sich alle Geräte die Begrenzung der Anfragen.
+- Beim gemeinsamen Arbeiten zeigt der Host höchstens 20 offene Beitrittsanfragen gleichzeitig; weitere lehnt er ab.
+
+### Behoben
+
+- Der Kurzcode-Dienst für Docker läuft bei ungültigen oder abgebrochenen Anfragen zuverlässig weiter und lehnt zu große Anfragen früh ab.
+- Verbindungsdaten aus Kurzcode, QR-Code und Datei werden vor dem Verbinden strenger geprüft.
+
+## [0.11.1] - 2027-01-02
+
+### Behoben
+
+- Strahlenexposition: Ampel, Restdosis und Restzeit fielen zu niedrig aus, wenn nur für einen Teil der Aufenthalte ein Dosimeterwert eingetragen war. Jetzt zählt je Aufenthalt der höhere Wert aus Berechnung und Dosimeter, danach wird summiert. Liegt diese Dosis über der berechneten, steht sie in der Karte der Person, in der Übersicht, im Dosisnachweis und im Einsatzbericht. Bewertungen laufender und früherer Einsätze können dadurch strenger ausfallen; gespeicherte Werte ändern sich nicht.
+- Die Vorplanung berücksichtigt jetzt auch die Dosimeterwerte der gewählten Person. Bisher konnte sie dadurch zu lange Aufenthalte nennen.
+- Trägt beim gemeinsamen Arbeiten ein anderes Gerät einen Dosimeterwert ein, erscheint er sofort im Feld. Bisher konnte der alte Wert ihn wieder überschreiben.
+- Ein Aufenthalt lässt sich jetzt auch beenden, wenn ihn ein Gerät mit vorgehender Uhr gestartet hat. Klappt das Beenden nicht, steht der Grund unter dem Knopf.
+
 ## [0.11.0] - 2026-12-19
 
 ### Neu
