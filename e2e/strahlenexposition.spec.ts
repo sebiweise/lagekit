@@ -1,5 +1,5 @@
 import type { Server } from "node:http";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { starteServer, stoppeServer } from "./server";
 
 let server: Server;
@@ -29,8 +29,8 @@ test("Dosisüberwachung: Trupp, laufender Aufenthalt, Nachtrag, Ampel, Nachweis"
   await expect(page.getByRole("heading", { level: 1, name: "Strahlenexposition" })).toBeVisible();
 
   for (const name of ["Meier", "Schulz"]) {
-    await page.getByLabel("Name *").fill(name);
-    await page.getByLabel("Trupp", { exact: true }).fill("AT 1");
+    await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Name *").fill(name);
+    await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Trupp", { exact: true }).fill("AT 1");
     await page.getByRole("button", { name: "Person anlegen" }).click();
   }
   await expect(page.getByTestId("person-karte")).toHaveCount(2);
@@ -52,7 +52,8 @@ test("Dosisüberwachung: Trupp, laufender Aufenthalt, Nachtrag, Ampel, Nachweis"
   await trupp.getByRole("button", { name: /Trupp beenden/ }).click();
   await expect(page.getByTestId("laufender-aufenthalt")).toHaveCount(0);
   await expect(meier.getByTestId("gesamtdosis")).toHaveText("0,300 mSv");
-  await expect(meier.getByText("D = 0,600 mSv/h × 0,5000 h = 0,300 mSv").filter({ visible: true })).toBeVisible();
+  // Die Testuhr läuft während der Klicks weiter; auf langsamen Rechnern stehen dann 0,5001 h da.
+  await expect(meier.getByText(/D = 0,600 mSv\/h × 0,500\d h = 0,300 mSv/).filter({ visible: true })).toBeVisible();
 
   // Nachtrag mit hoher Dosis treibt Schulz über 80 % des Richtwerts (100 mSv).
   const schulz = page.locator('[data-person="Schulz"]');
@@ -95,8 +96,8 @@ test("Trupp: Messwert in Sv/h wechseln und Aufenthalt für den Trupp nachtragen"
 
   await page.goto(`${baseURL}/app/tools/strahlenexposition/`);
   for (const name of ["Meier", "Schulz"]) {
-    await page.getByLabel("Name *").fill(name);
-    await page.getByLabel("Trupp", { exact: true }).fill("AT 1");
+    await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Name *").fill(name);
+    await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Trupp", { exact: true }).fill("AT 1");
     await page.getByRole("button", { name: "Person anlegen" }).click();
   }
   // Ab hier steht die Uhr; Zeit vergeht nur über runFor, damit die Dosiswerte exakt sind.
@@ -146,7 +147,7 @@ test("Dosimeter: je Aufenthalt zählt der höhere Wert, auch in Übersicht und V
   await page.getByRole("button", { name: "Einsatz anlegen" }).click();
   await expect(page.getByTestId("kopf-einsatz")).toHaveText("ABC 4");
   await page.goto(`${baseURL}/app/tools/strahlenexposition/`);
-  await page.getByLabel("Name *").fill("Meier");
+  await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Name *").fill("Meier");
   await page.getByRole("button", { name: "Person anlegen" }).click();
 
   const meier = page.locator('[data-person="Meier"]');
@@ -187,4 +188,67 @@ test("Dosimeter: je Aufenthalt zählt der höhere Wert, auch in Übersicht und V
   await feldDort.blur();
   await expect(meier.getByTestId("massgebliche-dosis")).toContainText("87,500 mSv");
   await expect(feldHier).toHaveValue("12,5");
+});
+
+/** Feste Uhr, ein Einsatz, Dosisüberwachung geöffnet. */
+async function mitEinsatz(page: Page) {
+  await page.clock.install({ time: new Date("2026-11-14T10:00:00") });
+  await page.goto(`${baseURL}/app/einsatz/`);
+  await page.locator("#einsatz-stichwort").fill("ABC 2");
+  await page.getByRole("button", { name: "Einsatz anlegen" }).click();
+  await expect(page.getByTestId("kopf-einsatz")).toHaveText("ABC 2");
+
+  await page.goto(`${baseURL}/app/tools/strahlenexposition/`);
+}
+
+test("Person bearbeiten, Nachtrag prüfen und Abschließen mit laufendem Aufenthalt", async ({ page }) => {
+  await mitEinsatz(page);
+  await page.getByRole("form", { name: "Person anlegen" }).getByLabel("Name *").fill("Maier");
+  await page.getByRole("button", { name: "Person anlegen" }).click();
+
+  // Tippfehler im Namen berichtigen und Trupp ergänzen.
+  await page.getByRole("button", { name: "Person bearbeiten oder löschen" }).click();
+  const formular = page.getByRole("form", { name: "Maier bearbeiten" });
+  await expect(formular.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  await formular.getByLabel("Name *").fill("Meier");
+  await formular.getByLabel("Trupp").fill("AT 1");
+  await formular.getByRole("button", { name: "Speichern" }).click();
+  const karte = page.locator('[data-person="Meier"]');
+  await expect(karte).toContainText("AT 1");
+  await expect(karte.getByRole("button", { name: "Speichern" })).toBeDisabled();
+
+  const start = karte.getByRole("form", { name: "Aufenthalt starten" });
+  await start.getByLabel("Ort", { exact: true }).fill("Halle 3");
+  await start.getByLabel("Ortsdosisleistung (ODL)").fill("600");
+  await start.getByRole("button", { name: "Aufenthalt starten" }).click();
+  await expect(karte.getByTestId("laufender-aufenthalt")).toBeVisible();
+
+  // Nachtrag: Ende in der Zukunft abgelehnt, Überschneidung gemeldet.
+  await page.clock.runFor(30 * 60 * 1000);
+  await karte.getByRole("button", { name: "Aufenthalt nachtragen", expanded: false }).click();
+  const nachtrag = karte.getByRole("form", { name: "Aufenthalt nachtragen" });
+  await nachtrag.getByLabel("Ort", { exact: true }).fill("Messpunkt 2");
+  await nachtrag.getByLabel("Beginn", { exact: true }).fill("2026-11-14T10:10");
+  await nachtrag.getByLabel("Ende", { exact: true }).fill("2026-11-14T11:20");
+  await nachtrag.getByLabel("Ortsdosisleistung (ODL)").fill("1");
+  await nachtrag.getByRole("button", { name: "Aufenthalt nachtragen" }).click();
+  await expect(nachtrag.getByText("Ende liegt in der Zukunft", { exact: false })).toBeVisible();
+  await nachtrag.getByLabel("Ende", { exact: true }).fill("2026-11-14T10:20");
+  await nachtrag.getByRole("button", { name: "Aufenthalt nachtragen" }).click();
+  await expect(karte.getByTestId("ueberschneidung")).toContainText("Halle 3 ab 10:00, Messpunkt 2 ab 10:10");
+
+  // Abschließen fragt nach und beendet den Aufenthalt.
+  await page.goto(`${baseURL}/app/einsatz/`);
+  const eintrag = page.getByTestId("einsatz-eintrag");
+  await eintrag.getByRole("button", { name: "Abschließen" }).click();
+  const rueckfrage = page.getByRole("alertdialog");
+  await expect(rueckfrage.getByTestId("offene-vorgaenge")).toContainText("Meier: im Bereich „Halle 3“");
+  await rueckfrage.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(eintrag.getByText("läuft", { exact: true })).toBeVisible();
+  await eintrag.getByRole("button", { name: "Abschließen" }).click();
+  await rueckfrage.getByRole("button", { name: "Beenden und abschließen" }).click();
+  await expect(eintrag.getByText("abgeschlossen", { exact: true })).toBeVisible();
+  await page.goto(`${baseURL}/app/tools/strahlenexposition/`);
+  await expect(page.getByTestId("person-karte")).toBeVisible();
+  await expect(page.getByTestId("laufender-aufenthalt")).toHaveCount(0);
 });

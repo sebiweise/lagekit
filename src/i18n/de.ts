@@ -66,6 +66,10 @@ export const de = {
     ausgewaehlt: "ausgewählt",
     auswaehlen: "Auswählen",
     abschliessen: "Abschließen",
+    nochOffenTitel: "Noch jemand im Bereich",
+    nochOffenText:
+      "Diese Aufenthalte laufen noch. Prüfen Sie, ob alle zurück sind. Beim Abschließen enden sie mit der aktuellen Uhrzeit.",
+    beendenUndAbschliessen: "Beenden und abschließen",
     wiederOeffnen: "Wieder öffnen",
     exportieren: "Exportieren",
     loeschen: "Löschen",
