@@ -1,6 +1,7 @@
 import type { Transaction } from "dexie";
 import type { LagekitDB } from "@/core/db/db";
 import { exportErstellen } from "@/core/export/json";
+import { einsatzWerteSammeln, einsatzWerteUebernehmen } from "@/core/einsatz/werte-abgleich";
 import { einsatzSchema, type Einsatz } from "@/core/einsatz/schema";
 import { abgleichFunktionen, toolTabellen, unveraenderlicheTabellen } from "@/tools/registry";
 import type { EinsatzbezogeneZeile } from "@/tools/types";
@@ -114,7 +115,7 @@ export async function standErstellen(db: LagekitDB, einsatzId: string): Promise<
   const exp = await exportErstellen(db, { einsatzIds: [einsatzId] });
   const einsatz = exp.einsaetze[0];
   if (!einsatz) throw new AbgleichFehler("Einsatz nicht gefunden");
-  return { typ: "stand", einsatz, tabellen: exp.tabellen };
+  return { typ: "stand", einsatz, tabellen: exp.tabellen, werte: await einsatzWerteSammeln(db, einsatzId) };
 }
 
 /**
@@ -138,9 +139,10 @@ export async function standAnwenden(db: LagekitDB, stand: Extract<Nachricht, { t
     );
   }
   const namen = [...tabellen.keys()];
-  await db.transaction("rw", namen.map((n) => db.table(n)), async (tx) => {
+  await db.transaction("rw", [db.einstellungen, ...namen.map((n) => db.table(n))], async (tx) => {
     fernTransaktionen.add(tx);
     await db.einsaetze.put(einsatz);
+    await einsatzWerteUebernehmen(db, einsatz.id, stand.werte ?? {});
     for (const name of namen) {
       if (name === "einsaetze") continue;
       const tabelle = db.table(name);

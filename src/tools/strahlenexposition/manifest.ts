@@ -1,7 +1,14 @@
 import { Radiation } from "lucide-react";
 import type { ToolManifest } from "@/tools/types";
 import { formatDatumZeit } from "@/lib/zeit";
-import { aufenthaltBeenden, laufendeAufenthalte, TABELLE_AUFENTHALTE, TABELLE_PERSONEN } from "./repository";
+import {
+  aufenthaltBeenden,
+  laufendeAufenthalte,
+  richtwerteFuerEinsatz,
+  richtwerteSchema,
+  TABELLE_AUFENTHALTE,
+  TABELLE_PERSONEN,
+} from "./repository";
 import { aufenthaltSchema, personSchema } from "./schema";
 
 export const strahlenexpositionManifest: ToolManifest = {
@@ -23,5 +30,9 @@ export const strahlenexpositionManifest: ToolManifest = {
     beenden: async (db, einsatzId, jetzt) => {
       await aufenthaltBeenden(db, (await laufendeAufenthalte(db, einsatzId)).map((l) => l.person.id), jetzt);
     },
+  },
+  einsatzWert: {
+    schema: richtwerteSchema,
+    lesen: async (db, einsatzId) => (await richtwerteFuerEinsatz(db, einsatzId)).richtwerte,
   },
 };

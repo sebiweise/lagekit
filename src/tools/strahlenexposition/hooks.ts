@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { getDb } from "@/core/db/db";
-import { aufenthalte, personen, richtwerteLesen } from "./repository";
+import { aufenthalte, personen, richtwerteFuerEinsatz, richtwerteLesen } from "./repository";
 
 export function usePersonen(einsatzId: string | undefined) {
   return useLiveQuery(
@@ -28,8 +28,15 @@ export function useAufenthalte(einsatzId: string | undefined) {
   );
 }
 
-export function useRichtwerte() {
-  return useLiveQuery(() => richtwerteLesen(getDb()), []);
+/** Richtwerte, die für den Einsatz gelten; `uebernommen`, wenn sie vom Host oder aus einer Sicherung stammen. */
+export function useRichtwerte(einsatzId: string | undefined) {
+  return useLiveQuery(
+    async () =>
+      einsatzId
+        ? await richtwerteFuerEinsatz(getDb(), einsatzId)
+        : { richtwerte: await richtwerteLesen(getDb()), uebernommen: false },
+    [einsatzId],
+  );
 }
 
 /** Personen und Aufenthalte aller Einsätze auf diesem Gerät mit den Stichwörtern, für die Jahressumme. */

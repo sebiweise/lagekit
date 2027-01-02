@@ -30,7 +30,7 @@ export function Dosisnachweis() {
   const einsatz = useAktiverEinsatz();
   const personen = usePersonen(einsatz?.id);
   const aufenthalte = useAufenthalte(einsatz?.id);
-  const richtwerte = useRichtwerte();
+  const geltend = useRichtwerte(einsatz?.id);
 
   if (einsatz === undefined) return null;
   if (einsatz === null) {
@@ -40,7 +40,8 @@ export function Dosisnachweis() {
       </p>
     );
   }
-  if (!personen || !aufenthalte || !richtwerte) return null;
+  if (!personen || !aufenthalte || !geltend) return null;
+  const { richtwerte } = geltend;
   const erstellt = new Date();
 
   return (

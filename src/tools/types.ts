@@ -41,6 +41,15 @@ export interface ToolManifest {
     offen: (db: LagekitDB, einsatzId: string) => Promise<string[]>;
     beenden: (db: LagekitDB, einsatzId: string, jetzt: Date) => Promise<void>;
   };
+  /**
+   * Optional: Einstellung, die alle Geräte eines Einsatzes gleich brauchen (z. B. Richtwerte).
+   * `lesen` liefert, was auf diesem Gerät für den Einsatz gilt. Sitzung und Sicherung nehmen
+   * den Wert mit, das andere Gerät speichert ihn nur für diesen Einsatz (`src/core/einsatz/werte.ts`).
+   */
+  einsatzWert?: {
+    schema: ZodType;
+    lesen: (db: LagekitDB, einsatzId: string) => Promise<unknown>;
+  };
 }
 
 export type AbgleichFunktion = (db: LagekitDB, zeile: EinsatzbezogeneZeile) => Promise<EinsatzbezogeneZeile>;
