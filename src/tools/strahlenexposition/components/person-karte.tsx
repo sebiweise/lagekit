@@ -105,7 +105,7 @@ export function PersonKarte({
         )}
         {doppelt.length > 0 && (
           <p role="status" className="rounded-md border border-warn bg-warn/10 p-3 text-sm" data-testid="ueberschneidung">
-            Aufenthalte überschneiden sich: {doppelt.map((a) => `${a.ort} ab ${formatZeit(a.beginn)}`).join(", ")}. Die Zeit zählt
+            Aufenthalte überschneiden sich: {doppelt.map((a) => `${a.ort} ab ${formatZeitAmTag(a.beginn, jetzt)}`).join(", ")}. Die Zeit zählt
             dort doppelt. Bitte prüfen und den falschen Aufenthalt löschen.
           </p>
         )}
