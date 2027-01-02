@@ -6,7 +6,7 @@
 
 import { aktuellerPfad } from "@/core/pwa/adressen";
 
-export const ARTEN = ["tagebuch", "dateien", "update", "sitzung"] as const;
+export const ARTEN = ["tagebuch", "dosis", "dateien", "update", "sitzung"] as const;
 export type BenachrichtigungArt = (typeof ARTEN)[number];
 
 export interface Benachrichtigung {

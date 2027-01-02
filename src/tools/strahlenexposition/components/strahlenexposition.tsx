@@ -16,6 +16,7 @@ import type { Aufenthalt, Person } from "../schema";
 import { AufenthaltBeenden } from "./aufenthalt-beenden";
 import { AufenthaltNachtragen } from "./aufenthalt-nachtragen";
 import { AufenthaltStart } from "./aufenthalt-start";
+import { BildschirmSchalter } from "./bildschirm-anlassen";
 import { PersonFormular } from "./person-formular";
 import { PersonKarte } from "./person-karte";
 import { RichtwerteEditor } from "./richtwerte-editor";
@@ -63,6 +64,7 @@ export function Strahlenexposition() {
               Übersicht
             </h2>
             <Uebersicht personen={personen} jePerson={jePerson} richtwerte={richtwerte} jetzt={jetzt} />
+            <BildschirmSchalter />
           </section>
         )}
 
