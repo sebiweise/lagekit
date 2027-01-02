@@ -58,6 +58,9 @@ Einstellungen des Diensts:
 | `LAGEKIT_VERMITTLUNG` | `lagekit` | `vermittlung:8787` | Rechner und Port des Diensts, an den nginx weiterreicht |
 | `REDIS_URL` | `vermittlung` | nicht gesetzt | z. B. `redis://redis:6379`, auch Valkey oder ein Redis mit Passwort (`redis://:passwort@rechner:6379`) |
 | `PORT` | `vermittlung` | `8787` | Port des Diensts |
+| `LAGEKIT_PROXIES` | `vermittlung` | `1` | Anzahl der eigenen Proxys vor dem Dienst, für die Begrenzung pro Gerät. `1` ist das nginx im Container `lagekit`; mit einem [Reverse-Proxy](#reverse-proxy-mit-https) davor `2` |
+
+`LAGEKIT_PROXIES` bestimmt, welchem Eintrag aus `X-Forwarded-For` der Dienst glaubt. Steht der Wert zu niedrig, zählen alle Geräte hinter dem Reverse-Proxy als eines und teilen sich die Grenzen. Steht er zu hoch, können Aufrufer ihre Adresse selbst angeben und die Grenzen umgehen.
 
 Selbst bauen statt das Image zu laden: `docker build --target vermittlung -t lagekit-vermittlung .`
 

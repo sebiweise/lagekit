@@ -11,6 +11,18 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.11.2] - 2027-01-02
+
+### Geändert
+
+- Eigener Kurzcode-Dienst mit Docker Compose: Die neue Einstellung `LAGEKIT_PROXIES` sagt dem Dienst, wie viele eigene Proxys davorstehen (Standard 1). Wer einen Reverse-Proxy für HTTPS davor betreibt, setzt sie auf 2, sonst teilen sich alle Geräte die Begrenzung der Anfragen.
+- Beim gemeinsamen Arbeiten zeigt der Host höchstens 20 offene Beitrittsanfragen gleichzeitig; weitere lehnt er ab.
+
+### Behoben
+
+- Der Kurzcode-Dienst für Docker läuft bei ungültigen oder abgebrochenen Anfragen zuverlässig weiter und lehnt zu große Anfragen früh ab.
+- Verbindungsdaten aus Kurzcode, QR-Code und Datei werden vor dem Verbinden strenger geprüft.
+
 ## [0.11.1] - 2027-01-02
 
 ### Behoben

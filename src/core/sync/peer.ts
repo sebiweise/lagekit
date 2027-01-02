@@ -1,4 +1,5 @@
 import { nachrichtSchema, type Nachricht } from "./protokoll";
+import { TEIL_GROESSE, Teilsammler, type Teil } from "./teile";
 import { sdpAufbauen, sdpVerdichten, type KompaktesSdp } from "./verbindungscode";
 
 /**
@@ -9,7 +10,6 @@ import { sdpAufbauen, sdpVerdichten, type KompaktesSdp } from "./verbindungscode
  * beide Seiten ihn ohne zusätzliche Signalisierung kennen.
  */
 
-const TEIL_GROESSE = 16_000;
 const PING_MS = 2_000;
 /** Ohne Lebenszeichen so lange gilt die Verbindung als abgerissen (WebRTC selbst merkt es oft erst nach 30 s). */
 const STILLE_MS = 8_000;
@@ -17,18 +17,11 @@ const WARTEZEIT_KANDIDATEN_MS = 2_500;
 
 export type VerbindungsZustand = "aufbau" | "offen" | "getrennt";
 
-interface Teil {
-  teil: string;
-  i: number;
-  n: number;
-  d: string;
-}
-
 export class Verbindung {
   zustand: VerbindungsZustand = "aufbau";
   onNachricht: (n: Nachricht) => void = () => {};
   onZustand: (z: VerbindungsZustand) => void = () => {};
-  private teile = new Map<string, string[]>();
+  private teile = new Teilsammler();
   private zuletzt = Date.now();
   private takt?: ReturnType<typeof setInterval>;
 
@@ -70,14 +63,13 @@ export class Verbindung {
       return;
     }
     if (typeof roh === "object" && roh !== null && "teil" in roh) {
-      const t = roh as Teil;
-      const liste = this.teile.get(t.teil) ?? new Array<string>(t.n);
-      liste[t.i] = t.d;
-      this.teile.set(t.teil, liste);
-      if (liste.filter((x) => x !== undefined).length < t.n) return;
-      this.teile.delete(t.teil);
-      this.empfangen(liste.join(""));
-      return;
+      const ganz = this.teile.annehmen(roh);
+      if (ganz === null) return;
+      try {
+        roh = JSON.parse(ganz);
+      } catch {
+        return;
+      }
     }
     const ergebnis = nachrichtSchema.safeParse(roh);
     if (!ergebnis.success) console.warn("Lagekit: ungültige Nachricht verworfen", ergebnis.error);
