@@ -6,7 +6,7 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "server/**/*.test.ts"],
     environment: "node",
     // IndexedDB im Speicher, damit Dexie ohne Browser getestet werden kann.
     setupFiles: ["fake-indexeddb/auto"],
