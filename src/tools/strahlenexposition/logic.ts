@@ -10,7 +10,7 @@
  *
  * Intern wird immer in mSv und Stunden gerechnet.
  */
-import type { Aufenthalt, OdlEinheit } from "./schema";
+import type { Aufenthalt, OdlEinheit, Person } from "./schema";
 
 const MS_PRO_STUNDE = 3_600_000;
 
@@ -77,6 +77,57 @@ export function dosimeterSumme(aufenthalte: Aufenthalt[]): number | null {
  */
 export function massgeblicheDosis(aufenthalte: Aufenthalt[], jetzt: Date): number {
   return aufenthalte.reduce((summe, a) => summe + Math.max(aufenthaltDosis(a, jetzt).dosisMsv, a.dosimeterMsv ?? 0), 0);
+}
+
+export interface Jahressumme {
+  jahr: number;
+  /** Maßgebliche Dosis im Kalenderjahr über alle Einsätze, in mSv. */
+  gesamtMsv: number;
+  /** Davon aus anderen Einsätzen. */
+  andereMsv: number;
+  /** Andere Einsätze mit Aufenthalten in diesem Jahr. */
+  andereEinsaetze: string[];
+}
+
+const gleicherName = (name: string) => name.trim().replace(/\s+/g, " ").toLocaleLowerCase("de");
+
+/**
+ * Maßgebliche Dosis einer Person im Kalenderjahr (Ortszeit, nach Beginn des Aufenthalts) über alle
+ * Einsätze, die auf dem Gerät gespeichert sind. Personen gibt es nur je Einsatz; über Einsätze hinweg
+ * gehört zusammen, was denselben Namen trägt. Gleichnamige im selben Einsatz sind verschiedene Personen.
+ */
+export function jahressumme(
+  person: Person,
+  jahr: number,
+  personen: readonly Person[],
+  aufenthalte: readonly Aufenthalt[],
+  jetzt: Date,
+): Jahressumme {
+  const name = gleicherName(person.name);
+  const andereIds = new Set(
+    personen.filter((p) => p.einsatzId !== person.einsatzId && gleicherName(p.name) === name).map((p) => p.id),
+  );
+  const imJahr = aufenthalte.filter((a) => new Date(a.beginn).getFullYear() === jahr);
+  const andere = imJahr.filter((a) => andereIds.has(a.personId));
+  const andereMsv = massgeblicheDosis(andere, jetzt);
+  return {
+    jahr,
+    gesamtMsv: andereMsv + massgeblicheDosis(imJahr.filter((a) => a.personId === person.id), jetzt),
+    andereMsv,
+    andereEinsaetze: [...new Set(andere.map((a) => a.einsatzId))],
+  };
+}
+
+/**
+ * Aufenthalte, die sich zeitlich mit einem anderen derselben Person überschneiden, in der
+ * Reihenfolge ihres Beginns. Die Zeit zählt dort doppelt; meist ist ein Nachtrag falsch.
+ * Erwartet die Aufenthalte einer Person. Laufende Aufenthalte reichen bis `jetzt`.
+ */
+export function ueberschneidungen(aufenthalte: Aufenthalt[], jetzt: Date): Aufenthalt[] {
+  const spannen = aufenthalte
+    .map((a) => ({ a, von: new Date(a.beginn).getTime(), bis: a.ende ? new Date(a.ende).getTime() : jetzt.getTime() }))
+    .sort((x, y) => x.von - y.von);
+  return spannen.filter((x) => spannen.some((y) => y !== x && x.von < y.bis && y.von < x.bis)).map((x) => x.a);
 }
 
 /**

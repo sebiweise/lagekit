@@ -51,7 +51,8 @@ Ohne Einstellung nutzt jede Installation den gehosteten Dienst. Einen eigenen Di
 - **Mehrere Tabs:** Nur ein Tab pro Browser führt die Sitzung und hält die Verbindung (Web Locks). Alle Tabs teilen sich dieselbe Datenbank, sehen also sofort, was ankommt. Was in einem weiteren Tab entsteht, meldet dieser per BroadcastChannel an den führenden Tab, der es wie eine eigene Änderung abgleicht und den Empfang bestätigt. Unbestätigte Meldungen behält der weitere Tab; wird der führende Tab geschlossen, übernimmt ein weiterer Tab die Sitzung und gleicht sie selbst ab. Teilnehmer, Freigaben und Kurzcode steuert nur der führende Tab.
 - **Freigaben:** Gäste sehen von den anderen Teilnehmern nur Sitzungs-Kennungen, nie deren Geräte-Kennungen. Ein getrenntes Gerät kann sich so nicht als ein anderes, bereits zugelassenes Gerät ausgeben.
 - **Vermittlungsdienst:** Höchstens 600 Aufrufe pro Minute und IP-Adresse (alle Geräte im ELW teilen sich meist eine), Beitrittsanfragen zusätzlich höchstens 30 pro Minute. Ein erratener Kurzcode erlaubt nur eine Anfrage, die der Host sieht und ablehnen kann.
-- **Konflikte:** Tools können im Manifest eine Konfliktlösung je Tabelle angeben (`abgleich`); der Host wendet sie auf alle eingehenden Zeilen an und verteilt das Ergebnis. Das Einsatztagebuch vergibt so bei doppelten Nummern die nächste freie.
+- **Konflikte:** Tools können im Manifest eine Konfliktlösung je Tabelle angeben (`abgleich`); der Host wendet sie auf alle eingehenden Zeilen an und verteilt das Ergebnis. Das Einsatztagebuch vergibt so bei doppelten Nummern die nächste freie. Beim Import einer Sicherung zu einem vorhandenen Einsatz gilt dasselbe.
+- **Einsatztagebuch ist fortlaufend:** Tabellen, die ein Tool im Manifest als `unveraenderlich` nennt, ergänzt der Host nur. Schickt ein Gerät eine Änderung oder Löschung eines vorhandenen Eintrags, bleibt der Eintrag beim Host bestehen, und das Gerät bekommt dessen Fassung zurück.
 
 ## Grenzen
 

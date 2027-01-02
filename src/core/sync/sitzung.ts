@@ -75,6 +75,11 @@ export interface HostGast {
   puffer?: Aenderung[][];
 }
 
+/** So viele Beitrittsanfragen zeigt der Host höchstens gleichzeitig; weitere lehnt er ab. */
+export const MAX_OFFENE_ANFRAGEN = 20;
+/** So viele getrennte und abgelehnte Geräte bleiben in der Liste stehen. */
+const MAX_ERLEDIGTE = 20;
+
 export class HostSitzung extends Beobachtbar {
   readonly rolle = "host" as const;
   gaeste: HostGast[] = [];
@@ -201,6 +206,14 @@ export class HostSitzung extends Beobachtbar {
    */
   async anfrageAufnehmen(code: string, quelle: HostGast["quelle"] = "qr", anfrageId = crypto.randomUUID()) {
     const anfrage = await codeLesen(PRAEFIX_ANFRAGE, code, anfrageSchema);
+    const bekannt = this.bekannt.has(anfrage.t.geraetId);
+    const andereOffene = this.offeneAnfragen.filter((g) => g.teilnehmer.geraetId !== anfrage.t.geraetId);
+    if (!bekannt && andereOffene.length >= MAX_OFFENE_ANFRAGEN) {
+      if (quelle === "kurzcode" && this.dienst && this.kurzcode && this.schluessel) {
+        await this.dienst.antworten(this.kurzcode, this.schluessel, anfrageId, null).catch(() => {});
+      }
+      throw new Error("Zu viele offene Beitrittsanfragen. Bitte zuerst einige zulassen oder ablehnen.");
+    }
     for (const alt of this.gaeste.filter((g) => g.teilnehmer.geraetId === anfrage.t.geraetId)) {
       alt.verbindung?.schliessen();
     }
@@ -211,11 +224,13 @@ export class HostSitzung extends Beobachtbar {
       status: "wartet-auf-freigabe",
       quelle,
       angekommenAm: new Date(),
-      wiederverbunden: this.bekannt.has(anfrage.t.geraetId),
+      wiederverbunden: bekannt,
       angebot: anfrage.s,
       eingang: new Reihe(),
     };
-    this.gaeste = [...this.gaeste, gast];
+    const erledigt = this.gaeste.filter((g) => g.status === "getrennt" || g.status === "abgelehnt");
+    const zuAlt = new Set(erledigt.slice(0, Math.max(0, erledigt.length - MAX_ERLEDIGTE)));
+    this.gaeste = [...this.gaeste.filter((g) => !zuAlt.has(g)), gast];
     this.melden();
     if (gast.wiederverbunden) await this.zulassen(anfrageId);
     return gast;

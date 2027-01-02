@@ -23,9 +23,24 @@ export interface ToolManifest {
   /**
    * Optional: Konfliktlösung beim gemeinsamen Arbeiten. Der Host ruft die Funktion
    * für jede eingehende Zeile der Tabelle auf, bevor er sie speichert, und verteilt
-   * das Ergebnis an alle Geräte (z. B. eindeutige laufende Nummern vergeben).
+   * das Ergebnis an alle Geräte (z. B. eindeutige laufende Nummern vergeben). Der Import
+   * einer Sicherung nutzt sie, wenn es den Einsatz auf dem Gerät schon gibt.
    */
-  abgleich?: Record<string, (db: LagekitDB, zeile: EinsatzbezogeneZeile) => Promise<EinsatzbezogeneZeile>>;
+  abgleich?: Record<string, AbgleichFunktion>;
+  /**
+   * Optional: Tabellen, deren Zeilen nach dem Speichern feststehen (fortlaufende Nachweise).
+   * Der Host einer Sitzung nimmt dafür nur neue Zeilen an; Änderungen und Löschungen
+   * vorhandener Zeilen beantwortet er mit seiner eigenen Fassung.
+   */
+  unveraenderlich?: string[];
+  /**
+   * Optional: Vorgänge, die nicht weiterlaufen dürfen, wenn der Einsatz abgeschlossen ist.
+   * `offen` beschreibt sie je Zeile lesbar für die Rückfrage, `beenden` beendet sie.
+   */
+  abschluss?: {
+    offen: (db: LagekitDB, einsatzId: string) => Promise<string[]>;
+    beenden: (db: LagekitDB, einsatzId: string, jetzt: Date) => Promise<void>;
+  };
   /**
    * Optional: Einstellung, die alle Geräte eines Einsatzes gleich brauchen (z. B. Richtwerte).
    * `lesen` liefert, was auf diesem Gerät für den Einsatz gilt. Sitzung und Sicherung nehmen
@@ -36,6 +51,8 @@ export interface ToolManifest {
     lesen: (db: LagekitDB, einsatzId: string) => Promise<unknown>;
   };
 }
+
+export type AbgleichFunktion = (db: LagekitDB, zeile: EinsatzbezogeneZeile) => Promise<EinsatzbezogeneZeile>;
 
 export interface EinsatzbezogeneZeile {
   id: string;

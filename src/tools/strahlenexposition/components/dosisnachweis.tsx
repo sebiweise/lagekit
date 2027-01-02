@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { DruckenKnopf } from "@/core/export/components/drucken-knopf";
 import { useAktiverEinsatz } from "@/core/einsatz/hooks";
 import { APP_VERSION } from "@/core/version";
-import { formatDatumZeit, formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDatumZeit, formatDauer, formatZeitAmTag } from "@/lib/zeit";
 import { useAufenthalte, usePersonen, useRichtwerte } from "../hooks";
 import {
   ampel,
@@ -18,6 +18,7 @@ import {
   massgeblicheDosis,
   rechenweg,
 } from "../logic";
+import { JahresHinweis } from "./jahressumme";
 
 const AMPEL_TEXT = { gruen: "unter 80 % des Richtwerts", gelb: "ab 80 % des Richtwerts", rot: "Richtwert erreicht" };
 
@@ -120,7 +121,7 @@ export function Dosisnachweis() {
                     <TableRow key={a.id} className="border-b align-top">
                       <TableCell className="py-1 pr-2">{a.ort}</TableCell>
                       <TableCell className="py-1 pr-2 tabular-nums">{formatDatumZeit(a.beginn)}</TableCell>
-                      <TableCell className="py-1 pr-2 tabular-nums">{a.ende ? formatZeit(a.ende) : `läuft (Stand ${formatZeit(erstellt)})`}</TableCell>
+                      <TableCell className="py-1 pr-2 tabular-nums">{a.ende ? formatZeitAmTag(a.ende, a.beginn) : `läuft (Stand ${formatZeitAmTag(erstellt, a.beginn)})`}</TableCell>
                       <TableCell className="py-1 pr-2 tabular-nums">{formatDauer(b.dauerH * 60)}</TableCell>
                       <TableCell className="py-1 pr-2 tabular-nums">{formatOdl(a.odl, a.odlEinheit)}</TableCell>
                       <TableCell className="py-1 pr-2">
@@ -150,6 +151,8 @@ export function Dosisnachweis() {
               der höhere Wert aus Berechnung und Dosimeter). Berechnung D = Ḣ × t je Aufenthalt bei gleichbleibender
               Ortsdosisleistung.
             </p>
+
+            <JahresHinweis person={person} richtwert={richtwert} jahr={new Date(einsatz.beginn).getFullYear()} jetzt={erstellt} />
 
             <div className="mt-8 grid grid-cols-2 gap-8 text-sm">
               <div className="border-t pt-1">Datum, Unterschrift Einsatzkraft</div>

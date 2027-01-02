@@ -52,6 +52,7 @@ export function Strahlenexposition() {
   const jePerson = new Map<string, Aufenthalt[]>();
   for (const a of aufenthalte) jePerson.set(a.personId, [...(jePerson.get(a.personId) ?? []), a]);
   const trupps = gruppiereTrupps(personen);
+  const truppNamen = [...trupps.keys()].filter(Boolean);
 
   return (
     // Container statt Fensterbreite: im geteilten Arbeitsbereich bleibt es einspaltig.
@@ -70,7 +71,7 @@ export function Strahlenexposition() {
         )}
 
         <PersonAnlegen anfangsOffen={personen.length === 0}>
-          <PersonFormular einsatzId={einsatz.id} richtwerte={richtwerte} trupps={[...trupps.keys()].filter(Boolean)} />
+          <PersonFormular einsatzId={einsatz.id} richtwerte={richtwerte} trupps={truppNamen} />
         </PersonAnlegen>
 
         {[...trupps.entries()]
@@ -141,6 +142,8 @@ export function Strahlenexposition() {
               person={person}
               aufenthalte={jePerson.get(person.id) ?? []}
               richtwerte={richtwerte}
+              trupps={truppNamen}
+              jahr={new Date(einsatz.beginn).getFullYear()}
               jetzt={jetzt}
             />
           ))

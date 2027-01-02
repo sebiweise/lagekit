@@ -28,6 +28,7 @@ import {
   einsatzAbschliessen,
   einsatzLoeschen,
   einsatzWiederOeffnen,
+  offeneVorgaenge,
 } from "../repository";
 import type { Einsatz } from "../schema";
 import { EinsatzFormular } from "./einsatz-formular";
@@ -86,6 +87,25 @@ function EinsatzEintrag({
     },
     ausgewaehlt,
   );
+  const [offen, setOffen] = useState<string[]>([]);
+  const [rueckfrage, setRueckfrage] = useState(false);
+
+  /** Ohne laufende Vorgänge sofort; sonst erst zeigen, wer noch im Bereich ist. */
+  async function abschliessen() {
+    const laufend = await offeneVorgaenge(db, einsatz.id);
+    if (laufend.length > 0) {
+      setOffen(laufend);
+      setRueckfrage(true);
+      return;
+    }
+    await endgueltigAbschliessen();
+  }
+
+  async function endgueltigAbschliessen() {
+    await einsatzAbschliessen(db, einsatz.id);
+    onAbgeschlossen();
+  }
+
   const abgeschlossen = einsatz.status === "abgeschlossen";
 
   return (
@@ -146,10 +166,7 @@ function EinsatzEintrag({
               <RotateCcw /> {t.einsatz.wiederOeffnen}
             </Button>
           ) : (
-            <Button
-              variant="outline"
-              onClick={() => void einsatzAbschliessen(db, einsatz.id).then(onAbgeschlossen)}
-            >
+            <Button variant="outline" onClick={() => void abschliessen()}>
               <Lock /> {t.einsatz.abschliessen}
             </Button>
           )}
@@ -182,6 +199,26 @@ function EinsatzEintrag({
             </AlertDialogContent>
           </AlertDialog>
         </div>
+
+        <AlertDialog open={rueckfrage} onOpenChange={setRueckfrage}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t.einsatz.nochOffenTitel}</AlertDialogTitle>
+              <AlertDialogDescription>{t.einsatz.nochOffenText}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <ul className="flex max-h-60 list-disc flex-col gap-1 overflow-y-auto pl-5" data-testid="offene-vorgaenge">
+              {offen.map((zeile) => (
+                <li key={zeile}>{zeile}</li>
+              ))}
+            </ul>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t.einsatz.abbrechen}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => void endgueltigAbschliessen()}>
+                <Lock /> {t.einsatz.beendenUndAbschliessen}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {geradeAbgeschlossen && abgeschlossen && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warn bg-warn/10 p-3">

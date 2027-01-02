@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { LagekitDB } from "@/core/db/db";
 import { einsatzAbschliessen, einsatzAnlegen } from "@/core/einsatz/repository";
+import { eintraege, eintragHinzufuegen } from "@/tools/einsatztagebuch/repository";
 import { richtwerteFuerEinsatz, richtwerteSpeichern } from "@/tools/strahlenexposition/repository";
 import {
   dateinamenTeil,
@@ -81,6 +82,28 @@ describe("JSON-Export und -Import", () => {
     await importieren(anderes, alteSicherung);
     expect(await importieren(anderes, neueSicherung)).toMatchObject({ einsaetzeAktualisiert: 1 });
     expect((await anderes.einsaetze.get(einsatz.id))?.status).toBe("abgeschlossen");
+  });
+
+  it("vergibt beim Zusammenführen zweier Geräte keine Tagebuchnummer doppelt", async () => {
+    const a = testDb();
+    const b = testDb();
+    const einsatz = await einsatzAnlegen(a, { stichwort: "ABC 2" });
+    const schreiben = (db: LagekitDB, inhalt: string, um: string) =>
+      eintragHinzufuegen(db, { einsatzId: einsatz.id, art: "Notiz", inhalt }, new Date(`2026-11-14T${um}:00Z`));
+    await schreiben(a, "gemeinsam", "08:00");
+    await importieren(b, await exportErstellen(a));
+    await schreiben(a, "A2", "09:00");
+    for (const [inhalt, um] of [["B2", "09:10"], ["B3", "09:20"], ["B4", "09:30"]]) await schreiben(b, inhalt, um);
+
+    const sicherung = await exportErstellen(b);
+    expect(await importieren(a, sicherung)).toMatchObject({ zeilenNeu: 3, zeilenVorhanden: 1, zeilenAngepasst: 3 });
+    const nummern = async () =>
+      (await eintraege(a).toArray()).sort((x, y) => x.nr - y.nr).map((e) => `${e.nr} ${e.inhalt}`);
+    expect(await nummern()).toEqual(["1 gemeinsam", "2 A2", "3 B2", "4 B3", "5 B4"]);
+
+    // Ein zweiter Import derselben Datei ändert nichts mehr.
+    expect(await importieren(a, sicherung)).toMatchObject({ zeilenNeu: 0, zeilenAngepasst: 0 });
+    expect(await nummern()).toHaveLength(5);
   });
 
   it("lehnt kaputte und fremde Dateien ab", () => {
