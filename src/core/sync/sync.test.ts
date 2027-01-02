@@ -233,6 +233,32 @@ describe("Abgleich", () => {
     expect(nochmal[0].art === "put" && nochmal[0].zeile.nr).toBe(2);
   });
 
+  it("nimmt beim Host keine Änderung und keine Löschung vorhandener Tagebucheinträge an", async () => {
+    const host = testDb();
+    const einsatz = await einsatzAnlegen(host, { stichwort: "ABC 2" });
+    const eintrag = await eintragHinzufuegen(host, { einsatzId: einsatz.id, inhalt: "Original", art: "Lage" });
+    const person = await personAnlegen(host, { einsatzId: einsatz.id, name: "Meier" });
+
+    const gespeichert = await aenderungenAnwenden(
+      host,
+      einsatz.id,
+      [
+        { art: "put", tabelle: "tagebuchEintraege", zeile: { ...eintrag, inhalt: "Geändert" } },
+        { art: "loeschen", tabelle: "tagebuchEintraege", id: eintrag.id },
+        { art: "loeschen", tabelle: "dosisPersonen", id: person.id },
+      ],
+      { konflikteLoesen: true },
+    );
+    expect(await host.table("tagebuchEintraege").toArray()).toEqual([eintrag]);
+    expect(await host.table("dosisPersonen").count()).toBe(0);
+    // Der Absender bekommt für beides die Fassung des Hosts zurück.
+    expect(gespeichert).toEqual([
+      { art: "put", tabelle: "tagebuchEintraege", zeile: eintrag },
+      { art: "put", tabelle: "tagebuchEintraege", zeile: eintrag },
+      { art: "loeschen", tabelle: "dosisPersonen", id: person.id },
+    ]);
+  });
+
   it("macht den Gast-Stand zur genauen Kopie des Hosts", async () => {
     const host = testDb();
     const gast = testDb();
