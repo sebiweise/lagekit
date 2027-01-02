@@ -142,6 +142,7 @@ export function Strahlenexposition() {
               aufenthalte={jePerson.get(person.id) ?? []}
               richtwerte={richtwerte}
               trupps={truppNamen}
+              jahr={new Date(einsatz.beginn).getFullYear()}
               jetzt={jetzt}
             />
           ))

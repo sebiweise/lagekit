@@ -44,12 +44,14 @@ import { AufenthaltBeenden } from "./aufenthalt-beenden";
 import { AufenthaltNachtragen } from "./aufenthalt-nachtragen";
 import { AufenthaltStart } from "./aufenthalt-start";
 import { PersonFormular } from "./person-formular";
+import { JahresHinweis } from "./jahressumme";
 
 export function PersonKarte({
   person,
   aufenthalte,
   richtwerte,
   trupps,
+  jahr,
   jetzt,
 }: {
   person: Person;
@@ -57,6 +59,8 @@ export function PersonKarte({
   richtwerte: Richtwert[];
   /** Vorhandene Trupps als Vorschläge beim Bearbeiten. */
   trupps: string[];
+  /** Kalenderjahr des Einsatzes, für die Jahressumme. */
+  jahr: number;
   jetzt: Date;
 }) {
   const db = getDb();
@@ -91,6 +95,7 @@ export function PersonKarte({
             (je Aufenthalt der höhere Wert aus Berechnung und Dosimeter)
           </p>
         )}
+        <JahresHinweis person={person} richtwert={richtwert} jahr={jahr} jetzt={jetzt} />
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {laufend ? (

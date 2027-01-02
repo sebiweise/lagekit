@@ -18,6 +18,7 @@ import {
   massgeblicheDosis,
   rechenweg,
 } from "../logic";
+import { JahresHinweis } from "./jahressumme";
 
 const AMPEL_TEXT = { gruen: "unter 80 % des Richtwerts", gelb: "ab 80 % des Richtwerts", rot: "Richtwert erreicht" };
 
@@ -149,6 +150,8 @@ export function Dosisnachweis() {
               der höhere Wert aus Berechnung und Dosimeter). Berechnung D = Ḣ × t je Aufenthalt bei gleichbleibender
               Ortsdosisleistung.
             </p>
+
+            <JahresHinweis person={person} richtwert={richtwert} jahr={new Date(einsatz.beginn).getFullYear()} jetzt={erstellt} />
 
             <div className="mt-8 grid grid-cols-2 gap-8 text-sm">
               <div className="border-t pt-1">Datum, Unterschrift Einsatzkraft</div>
