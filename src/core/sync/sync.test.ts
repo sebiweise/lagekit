@@ -2,11 +2,18 @@ import { afterEach, describe, expect, it } from "vitest";
 import { LagekitDB } from "@/core/db/db";
 import { einsatzAbschliessen, einsatzAnlegen, einsatzBearbeiten, einsatzLoeschen } from "@/core/einsatz/repository";
 import { eintragHinzufuegen } from "@/tools/einsatztagebuch/repository";
-import { personAnlegen, personLoeschen } from "@/tools/strahlenexposition/repository";
+import {
+  personAnlegen,
+  personLoeschen,
+  richtwerteFuerEinsatz,
+  richtwerteLesen,
+  richtwerteSpeichern,
+  uebernommeneRichtwerteVerwerfen,
+} from "@/tools/strahlenexposition/repository";
 import { aenderungenAnwenden, AbgleichFehler, standAnwenden, standErstellen } from "./daten";
 import { aenderungenBeobachten } from "./erfassung";
 import type { Aenderung } from "./protokoll";
-import { anfrageSchema, PRAEFIX_ANFRAGE, PROTOKOLL_VERSION } from "./protokoll";
+import { anfrageSchema, nachrichtSchema, PRAEFIX_ANFRAGE, PROTOKOLL_VERSION } from "./protokoll";
 import { codeErstellen, codeLesen, sdpAufbauen, sdpVerdichten, VerbindungscodeFehler } from "./verbindungscode";
 
 const offen: LagekitDB[] = [];
@@ -62,6 +69,28 @@ describe("Verbindungscode", () => {
     expect(await codeLesen(PRAEFIX_ANFRAGE, ` ${code}\n`, anfrageSchema)).toEqual(anfrage);
     await expect(codeLesen("LKB1", code, anfrageSchema)).rejects.toThrow(VerbindungscodeFehler);
     await expect(codeLesen(PRAEFIX_ANFRAGE, `${code.slice(0, 40)}`, anfrageSchema)).rejects.toThrow(/beschädigt/);
+  });
+});
+
+describe("Verbindungscode prüfen", () => {
+  const anfrage = (s: object) => ({
+    v: PROTOKOLL_VERSION,
+    t: { geraetId: crypto.randomUUID(), name: "Meier", funktion: "", fahrzeug: "", geraet: "" },
+    s: { ...sdpVerdichten(SDP), ...s },
+  });
+
+  it("lässt nur Zeichen zu, die im SDP vorgesehen sind", async () => {
+    for (const s of [{ u: "Cyi8\r\na=x" }, { p: "I8tu/L8LXEUpbsHsWs1l\nNylp" }, { k: [["1.2.3.4 9 typ host\r\na=x", 9]] }]) {
+      const code = await codeErstellen(PRAEFIX_ANFRAGE, anfrage(s));
+      await expect(codeLesen(PRAEFIX_ANFRAGE, code, anfrageSchema)).rejects.toThrow(/ungültige Daten/);
+    }
+  });
+
+  it("entpackt nicht unbegrenzt", async () => {
+    const code = await codeErstellen(PRAEFIX_ANFRAGE, { ...anfrage({}), x: "a".repeat(1_000_000) });
+    expect(code.length).toBeLessThan(10_000);
+    await expect(codeLesen(PRAEFIX_ANFRAGE, code, anfrageSchema)).rejects.toThrow(VerbindungscodeFehler);
+    await expect(codeLesen(PRAEFIX_ANFRAGE, `${PRAEFIX_ANFRAGE}.${"a".repeat(10_000)}`, anfrageSchema)).rejects.toThrow(/zu lang/);
   });
 });
 
@@ -209,6 +238,61 @@ describe("Abgleich", () => {
     // Dieselbe Zeile erneut (z. B. doppelt nachgereicht) behält ihre Nummer.
     const nochmal = await aenderungenAnwenden(host, einsatz.id, meldungen, { konflikteLoesen: true });
     expect(nochmal[0].art === "put" && nochmal[0].zeile.nr).toBe(2);
+  });
+
+  it("nimmt beim Host keine Änderung und keine Löschung vorhandener Tagebucheinträge an", async () => {
+    const host = testDb();
+    const einsatz = await einsatzAnlegen(host, { stichwort: "ABC 2" });
+    const eintrag = await eintragHinzufuegen(host, { einsatzId: einsatz.id, inhalt: "Original", art: "Lage" });
+    const person = await personAnlegen(host, { einsatzId: einsatz.id, name: "Meier" });
+
+    const gespeichert = await aenderungenAnwenden(
+      host,
+      einsatz.id,
+      [
+        { art: "put", tabelle: "tagebuchEintraege", zeile: { ...eintrag, inhalt: "Geändert" } },
+        { art: "loeschen", tabelle: "tagebuchEintraege", id: eintrag.id },
+        { art: "loeschen", tabelle: "dosisPersonen", id: person.id },
+      ],
+      { konflikteLoesen: true },
+    );
+    expect(await host.table("tagebuchEintraege").toArray()).toEqual([eintrag]);
+    expect(await host.table("dosisPersonen").count()).toBe(0);
+    // Der Absender bekommt für beides die Fassung des Hosts zurück.
+    expect(gespeichert).toEqual([
+      { art: "put", tabelle: "tagebuchEintraege", zeile: eintrag },
+      { art: "put", tabelle: "tagebuchEintraege", zeile: eintrag },
+      { art: "loeschen", tabelle: "dosisPersonen", id: person.id },
+    ]);
+  });
+
+  it("gibt dem Gast die Richtwerte des Hosts, nur für diesen Einsatz", async () => {
+    const host = testDb();
+    const gast = testDb();
+    const werte = (grenzeMsv: number) => [{ id: "uebung", bezeichnung: "Übung", grenzeMsv, hinweis: "" }];
+    await richtwerteSpeichern(host, werte(0.5));
+    await richtwerteSpeichern(gast, werte(2));
+    const einsatz = await einsatzAnlegen(host, { stichwort: "ABC 2" });
+    const eigener = await einsatzAnlegen(gast, { stichwort: "Übung" });
+    const stand = nachrichtSchema.parse(JSON.parse(JSON.stringify(await standErstellen(host, einsatz.id))));
+    if (stand.typ !== "stand") throw new Error("kein Stand");
+    await standAnwenden(gast, stand);
+
+    expect(await richtwerteFuerEinsatz(gast, einsatz.id)).toEqual({ richtwerte: werte(0.5), uebernommen: true });
+    expect(await richtwerteFuerEinsatz(gast, eigener.id)).toEqual({ richtwerte: werte(2), uebernommen: false });
+    expect(await richtwerteLesen(gast)).toEqual(werte(2));
+
+    // Ungültige Werte ändern nichts; ohne Angabe (ältere Hosts) bleibt alles, wie es war.
+    await standAnwenden(gast, { ...stand, werte: { strahlenexposition: [], unbekannt: 1 } });
+    await standAnwenden(gast, { ...stand, werte: undefined });
+    expect((await richtwerteFuerEinsatz(gast, einsatz.id)).richtwerte).toEqual(werte(0.5));
+
+    await uebernommeneRichtwerteVerwerfen(gast, einsatz.id);
+    expect((await richtwerteFuerEinsatz(gast, einsatz.id)).richtwerte).toEqual(werte(2));
+
+    await standAnwenden(gast, stand);
+    await einsatzLoeschen(gast, einsatz.id);
+    expect((await richtwerteFuerEinsatz(gast, einsatz.id)).uebernommen).toBe(false);
   });
 
   it("macht den Gast-Stand zur genauen Kopie des Hosts", async () => {

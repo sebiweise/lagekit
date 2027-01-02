@@ -1,14 +1,13 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDauer, formatZeitAmTag } from "@/lib/zeit";
 import { cn } from "@/lib/utils";
 import {
   ampel,
   aufenthaltDosis,
-  dosimeterSumme,
   formatDosis,
-  gesamtdosis,
+  massgeblicheDosis,
   maxAufenthaltStunden,
   restdosis,
   type Ampel,
@@ -37,18 +36,17 @@ export function Uebersicht({
     .map((person) => {
       const aufenthalte = jePerson.get(person.id) ?? [];
       const richtwert = richtwerte.find((r) => r.id === person.richtwertId) ?? richtwerte[0];
-      const gesamt = gesamtdosis(aufenthalte, jetzt);
-      const gemessen = dosimeterSumme(aufenthalte);
+      const dosis = massgeblicheDosis(aufenthalte, jetzt);
       const laufend = aufenthalte.find((a) => a.ende === null) ?? null;
-      const rest = restdosis(Math.max(gesamt, gemessen ?? 0), richtwert.grenzeMsv);
+      const rest = restdosis(dosis, richtwert.grenzeMsv);
       const restStunden = laufend ? maxAufenthaltStunden(rest, aufenthaltDosis(laufend, jetzt).odlMsvH) : null;
-      return { person, gesamt, laufend, restStunden, zustand: ampel(gesamt, richtwert.grenzeMsv, gemessen) };
+      return { person, dosis, laufend, restStunden, zustand: ampel(dosis, richtwert.grenzeMsv) };
     })
     .sort((a, b) => Number(Boolean(b.laufend)) - Number(Boolean(a.laufend)));
 
   return (
     <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card" data-testid="dosis-uebersicht">
-      {zeilen.map(({ person, gesamt, laufend, restStunden, zustand }) => (
+      {zeilen.map(({ person, dosis, laufend, restStunden, zustand }) => (
         <li key={person.id}>
           <a
             href={`#person-${person.id}`}
@@ -67,7 +65,7 @@ export function Uebersicht({
               </span>
               <span className="truncate text-sm text-muted-foreground">
                 {laufend
-                  ? `im Bereich seit ${formatZeit(laufend.beginn)} · ${laufend.ort}${
+                  ? `im Bereich seit ${formatZeitAmTag(laufend.beginn, jetzt)} · ${laufend.ort}${
                       restStunden === 0
                         ? " · Richtwert erreicht"
                         : restStunden !== null && Number.isFinite(restStunden)
@@ -77,7 +75,7 @@ export function Uebersicht({
                   : "außerhalb"}
               </span>
             </span>
-            <span className="font-mono text-lg font-semibold tabular-nums">{formatDosis(gesamt)}</span>
+            <span className="font-mono text-lg font-semibold tabular-nums">{formatDosis(dosis)}</span>
             <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
           </a>
         </li>

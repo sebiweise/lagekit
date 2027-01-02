@@ -12,7 +12,10 @@ import type { Eintrag } from "@/tools/einsatztagebuch/schema";
 import { AKTUELLE_VERSION } from "@/core/aenderungen/aktuell";
 import { updateUebersicht } from "@/core/aenderungen/version-info";
 import { pwa, type PwaZustand } from "@/core/pwa/update";
-import { tagebuchMeldung, updateMeldung } from "./texte";
+import { ampel, massgeblicheDosis, type Ampel } from "@/tools/strahlenexposition/logic";
+import { aufenthalte, personen, richtwerteFuerEinsatz } from "@/tools/strahlenexposition/repository";
+import type { Aufenthalt, Person, Richtwert } from "@/tools/strahlenexposition/schema";
+import { dosisMeldung, tagebuchMeldung, updateMeldung, type DosisStand } from "./texte";
 import { benachrichtigen, type BenachrichtigungEingabe } from "./verlauf";
 
 /** Wartezeit, damit Einträge aus einem Abgleich zu einer Meldung werden. */
@@ -96,6 +99,118 @@ export function tagebuchBeobachten(db: LagekitDB, melden: Melden = benachrichtig
     tabelle.hook("creating").unsubscribe(erfassen);
     if (timer) clearTimeout(timer);
     kanal?.close();
+  };
+}
+
+/** So oft wird die Dosis laufender Aufenthalte geprüft. */
+export const DOSIS_TAKT_MS = 5000;
+const DOSIS_GEMELDET = "lagekit.dosis-gemeldet";
+const RANG: Record<Ampel, number> = { gruen: 0, gelb: 1, rot: 2 };
+
+export interface DosisDaten {
+  personen: readonly Person[];
+  aufenthalte: readonly Aufenthalt[];
+  richtwerte: readonly Richtwert[];
+}
+
+export function dosisStaende(daten: DosisDaten, jetzt: Date): DosisStand[] {
+  return daten.personen.map((p) => {
+    const eigene = daten.aufenthalte.filter((a) => a.personId === p.id);
+    const richtwert = daten.richtwerte.find((r) => r.id === p.richtwertId) ?? daten.richtwerte[0];
+    const massgeblichMsv = massgeblicheDosis(eigene, jetzt);
+    return {
+      personId: p.id,
+      name: p.name,
+      ampel: ampel(massgeblichMsv, richtwert.grenzeMsv),
+      massgeblichMsv,
+      grenzeMsv: richtwert.grenzeMsv,
+      laufend: eigene.some((a) => a.ende === null),
+    };
+  });
+}
+
+/**
+ * Merkt sich je Person die zuletzt gemeldete Stufe und liefert, wer eine höhere erreicht hat.
+ * Sinkt die Stufe (Aufenthalt gelöscht, Richtwert geändert), wird beim nächsten Anstieg neu gewarnt.
+ * Beim ersten Sehen zählt nur, wer gerade im Bereich ist: Alte Werte beim Öffnen sind keine Neuigkeit.
+ */
+export class DosisAbgleich {
+  constructor(private stufen = new Map<string, Ampel>()) {}
+
+  gestiegen(staende: readonly DosisStand[]): DosisStand[] {
+    return staende.filter((s) => {
+      const vorher = this.stufen.get(s.personId);
+      this.stufen.set(s.personId, s.ampel);
+      if (vorher === undefined) return s.laufend && s.ampel !== "gruen";
+      return RANG[s.ampel] > RANG[vorher];
+    });
+  }
+
+  alsText(): string {
+    return JSON.stringify([...this.stufen]);
+  }
+
+  static ausText(text: string | null): DosisAbgleich {
+    try {
+      return new DosisAbgleich(new Map(text ? (JSON.parse(text) as [string, Ampel][]) : []));
+    } catch {
+      return new DosisAbgleich();
+    }
+  }
+}
+
+/**
+ * Warnt auf jeder Seite, wenn eine Person des aktiven Einsatzes 80 % oder 100 % ihres
+ * Richtwerts erreicht, auch bei Aufenthalten, die ein anderes Gerät gestartet hat.
+ * Das Gemeldete überlebt das Neuladen, damit dieselbe Warnung nicht zweimal kommt.
+ */
+export function dosisBeobachten(db: LagekitDB, melden: Melden = benachrichtigen): () => void {
+  const speicher = typeof sessionStorage === "undefined" ? null : sessionStorage;
+  let abgleich: DosisAbgleich;
+  try {
+    abgleich = DosisAbgleich.ausText(speicher?.getItem(DOSIS_GEMELDET) ?? null);
+  } catch {
+    abgleich = new DosisAbgleich();
+  }
+  let daten: DosisDaten | null = null;
+
+  const pruefen = () => {
+    if (!daten) return;
+    const gestiegen = abgleich.gestiegen(dosisStaende(daten, new Date()));
+    for (const stufe of ["gelb", "rot"] as const) {
+      const meldung = dosisMeldung(gestiegen.filter((s) => s.ampel === stufe), stufe);
+      if (meldung) melden(meldung);
+    }
+    try {
+      speicher?.setItem(DOSIS_GEMELDET, abgleich.alsText());
+    } catch {
+      // ohne Speicher wird höchstens nach dem Neuladen erneut gewarnt
+    }
+  };
+
+  const abo = liveQuery(async () => {
+    const einsatzId = await aktiverEinsatzId(db);
+    if (!einsatzId) return null;
+    const [p, a, richtwerte] = await Promise.all([
+      personen(db).where("einsatzId").equals(einsatzId).toArray(),
+      aufenthalte(db).where("einsatzId").equals(einsatzId).toArray(),
+      richtwerteFuerEinsatz(db, einsatzId).then((r) => r.richtwerte),
+    ]);
+    return { personen: p, aufenthalte: a, richtwerte };
+  }).subscribe({
+    next: (neu) => {
+      daten = neu;
+      pruefen();
+    },
+    error: () => undefined,
+  });
+  const takt = setInterval(() => {
+    if (daten?.aufenthalte.some((a) => a.ende === null)) pruefen();
+  }, DOSIS_TAKT_MS);
+
+  return () => {
+    abo.unsubscribe();
+    clearInterval(takt);
   };
 }
 

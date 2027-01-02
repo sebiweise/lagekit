@@ -1,9 +1,9 @@
 import { APP_VERSION } from "@/core/version";
-import { formatDatumZeit, formatDauer, formatZeit } from "@/lib/zeit";
+import { formatDatumZeit, formatDauer, formatTagZeit, formatZeit, formatZeitAmTag, mehrereTage } from "@/lib/zeit";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { aufenthaltDosis, formatDosis, formatOdl } from "@/tools/strahlenexposition/logic";
 import { groesseText } from "@/core/dateien/ordner";
-import { AMPEL_TEXT, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
+import { BEWERTUNG_HINWEIS, bewertungText, dosisUebersicht, ortText, zeitraumText, type AnhangDatei, type EinsatzDaten } from "./einsatz-paket";
 
 /**
  * Einsatzbericht als eigenständiges HTML: dieselbe Fassung erscheint in der
@@ -59,6 +59,7 @@ function tagebuch(daten: EinsatzDaten): string {
   if (daten.eintraege.length === 0) return `<p class="lk-leer">Keine Einträge.</p>`;
   const nachId = new Map(daten.eintraege.map((e) => [e.id, e]));
   const ersetzt = korrekturen(daten.eintraege);
+  const mehrtaegig = mehrereTage(daten.eintraege.map((e) => e.zeitpunkt));
   const zeilen = chronologisch(daten.eintraege)
     .map((e) => {
       const durch = ersetzt.get(e.id);
@@ -66,7 +67,7 @@ function tagebuch(daten: EinsatzDaten): string {
       const weg = e.von || e.an ? `${esc(e.von || "?")} → ${esc(e.an || "?")}` : "";
       return `<tr>
 <td class="lk-zahl">${e.nr}</td>
-<td class="lk-zahl">${esc(formatZeit(e.zeitpunkt))}</td>
+<td class="lk-zahl">${esc((mehrtaegig ? formatTagZeit : formatZeit)(e.zeitpunkt))}</td>
 <td>${esc(e.art)}</td>
 <td>${weg}</td>
 <td><span${durch ? ' class="lk-durch"' : ""}>${esc(e.inhalt)}</span>${korrigiert ? `<div class="lk-klein">(korrigiert Nr. ${korrigiert.nr})</div>` : ""}${durch ? `<div class="lk-klein">(korrigiert durch Nr. ${durch.nr})</div>` : ""}</td>
@@ -87,7 +88,7 @@ function strahlen(daten: EinsatzDaten, jetzt: Date): string {
 <td class="lk-zahl">${esc(formatDosis(d.dosisMsv))}</td>
 <td class="lk-zahl">${d.dosimeterMsv === null ? "–" : esc(formatDosis(d.dosimeterMsv))}</td>
 <td>${esc(d.richtwert.bezeichnung)}: ${esc(d.richtwert.grenzeMsv)} mSv</td>
-<td>${esc(AMPEL_TEXT[d.ampel])}</td>
+<td>${esc(bewertungText(d))}</td>
 </tr>`,
     )
     .join("");
@@ -100,7 +101,7 @@ function strahlen(daten: EinsatzDaten, jetzt: Date): string {
 <td>${esc(name.get(a.personId) ?? "?")}</td>
 <td>${esc(a.ort)}</td>
 <td class="lk-zahl">${esc(formatDatumZeit(a.beginn))}</td>
-<td class="lk-zahl">${a.ende ? esc(formatZeit(a.ende)) : `läuft (Stand ${esc(formatZeit(jetzt))})`}</td>
+<td class="lk-zahl">${a.ende ? esc(formatZeitAmTag(a.ende, a.beginn)) : `läuft (Stand ${esc(formatZeitAmTag(jetzt, a.beginn))})`}</td>
 <td class="lk-zahl">${esc(formatDauer(b.dauerH * 60))}</td>
 <td class="lk-zahl">${esc(formatOdl(a.odl, a.odlEinheit))}</td>
 <td class="lk-zahl">${esc(formatDosis(b.dosisMsv))}</td>
@@ -112,7 +113,7 @@ function strahlen(daten: EinsatzDaten, jetzt: Date): string {
 <table><thead><tr><th>Name</th><th>Trupp</th><th>Dosis berechnet</th><th>Dosimeter</th><th>Richtwert</th><th>Bewertung</th></tr></thead><tbody>${personen}</tbody></table>
 <h3>Aufenthalte</h3>
 ${aufenthalte ? `<table><thead><tr><th>Person</th><th>Ort</th><th>Beginn</th><th>Ende</th><th>Dauer</th><th>ODL</th><th>Dosis</th><th>Dosimeter</th></tr></thead><tbody>${aufenthalte}</tbody></table>` : `<p class="lk-leer">Keine Aufenthalte.</p>`}
-<p class="lk-klein">Berechnung D = Ḣ × t je Aufenthalt bei gleichbleibender Ortsdosisleistung. Einzelnachweise je Person: Strahlenexposition &gt; Dosisnachweis.</p>`;
+<p class="lk-klein">Berechnung D = Ḣ × t je Aufenthalt bei gleichbleibender Ortsdosisleistung. ${BEWERTUNG_HINWEIS} Einzelnachweise je Person: Strahlenexposition &gt; Dosisnachweis.</p>`;
 }
 
 function suchverlauf(daten: EinsatzDaten): string {

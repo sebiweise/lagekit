@@ -1,5 +1,8 @@
 import type { Richtwert } from "./schema";
 
+/** Dieser Richtwert gilt auch als Summe je Kalenderjahr. */
+export const UEBUNG_RICHTWERT_ID = "uebung";
+
 /**
  * Voreingestellte Dosisrichtwerte (effektive Dosis je Einsatz).
  *
@@ -10,7 +13,7 @@ import type { Richtwert } from "./schema";
  */
 export const STANDARD_RICHTWERTE: Richtwert[] = [
   {
-    id: "uebung",
+    id: UEBUNG_RICHTWERT_ID,
     bezeichnung: "Übung",
     grenzeMsv: 1,
     hinweis: "FwDV 500. Gilt je Übung und zugleich als Summe je Kalenderjahr.",

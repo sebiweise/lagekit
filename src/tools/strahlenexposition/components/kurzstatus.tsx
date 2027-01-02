@@ -2,7 +2,7 @@
 
 import { useJetzt } from "@/lib/use-jetzt";
 import { useAufenthalte, usePersonen, useRichtwerte } from "../hooks";
-import { ampel, dosimeterSumme, gesamtdosis, type Ampel } from "../logic";
+import { ampel, massgeblicheDosis, type Ampel } from "../logic";
 import { AmpelBadge } from "./ampel-badge";
 
 const RANG: Record<Ampel, number> = { gruen: 0, gelb: 1, rot: 2 };
@@ -11,9 +11,10 @@ const RANG: Record<Ampel, number> = { gruen: 0, gelb: 1, rot: 2 };
 export function StrahlenKurzstatus({ einsatzId }: { einsatzId: string }) {
   const personen = usePersonen(einsatzId);
   const aufenthalte = useAufenthalte(einsatzId);
-  const richtwerte = useRichtwerte();
+  const geltend = useRichtwerte(einsatzId);
   const jetzt = useJetzt();
-  if (!personen || !aufenthalte || !richtwerte || !jetzt) return null;
+  if (!personen || !aufenthalte || !geltend || !jetzt) return null;
+  const { richtwerte } = geltend;
   if (personen.length === 0) return <p className="text-muted-foreground">Noch keine Personen erfasst</p>;
 
   let schlechteste: Ampel = "gruen";
@@ -22,7 +23,7 @@ export function StrahlenKurzstatus({ einsatzId }: { einsatzId: string }) {
     const eigene = aufenthalte.filter((a) => a.personId === p.id);
     if (eigene.some((a) => a.ende === null)) imBereich++;
     const grenze = (richtwerte.find((r) => r.id === p.richtwertId) ?? richtwerte[0]).grenzeMsv;
-    const zustand = ampel(gesamtdosis(eigene, jetzt), grenze, dosimeterSumme(eigene));
+    const zustand = ampel(massgeblicheDosis(eigene, jetzt), grenze);
     if (RANG[zustand] > RANG[schlechteste]) schlechteste = zustand;
   }
 

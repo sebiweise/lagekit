@@ -1,10 +1,11 @@
 import { z } from "zod";
 import type { LagekitDB } from "@/core/db/db";
 import { einsatzSchema, type Einsatz } from "@/core/einsatz/schema";
+import { einsatzWerteSammeln, einsatzWerteSchema, einsatzWerteUebernehmen } from "@/core/einsatz/werte-abgleich";
 import { APP_VERSION } from "@/core/version";
-import { toolTabellen } from "@/tools/registry";
-import type { ToolManifest } from "@/tools/types";
-import { toolRegistry } from "@/tools/registry";
+import { datumOrtszeit } from "@/lib/zeit";
+import type { EinsatzbezogeneZeile, ToolManifest } from "@/tools/types";
+import { abgleichFunktionen, toolRegistry, toolTabellen } from "@/tools/registry";
 
 /**
  * JSON-Sicherung: dient zur Übernahme auf ein anderes Gerät und als Backup.
@@ -23,6 +24,8 @@ export const exportDateiSchema = z.object({
   einsaetze: z.array(einsatzSchema),
   /** Tool-Tabellen nach Tabellenname, z. B. `{ "dosisPersonen": [...] }`. */
   tabellen: z.record(z.string(), z.array(zeileSchema)),
+  /** Werte der Tools je Einsatz-Id, z. B. Richtwerte; fehlt in Dateien vor 0.15.0. */
+  einsatzWerte: z.record(z.string(), einsatzWerteSchema).optional(),
 });
 
 export type ExportDatei = z.infer<typeof exportDateiSchema>;
@@ -43,6 +46,9 @@ export async function exportErstellen(
     tabellen[name] = await db.table(name).where("einsatzId").anyOf(ids).toArray();
   }
 
+  const einsatzWerte: ExportDatei["einsatzWerte"] = {};
+  for (const id of ids) einsatzWerte[id] = await einsatzWerteSammeln(db, id);
+
   return {
     format: EXPORT_FORMAT,
     formatVersion: EXPORT_FORMAT_VERSION,
@@ -50,6 +56,7 @@ export async function exportErstellen(
     exportiertAm: jetzt.toISOString(),
     einsaetze,
     tabellen,
+    einsatzWerte,
   };
 }
 
@@ -59,6 +66,8 @@ export interface ImportErgebnis {
   einsaetzeUnveraendert: number;
   zeilenNeu: number;
   zeilenVorhanden: number;
+  /** Neue Zeilen, die die Konfliktlösung angepasst hat, z. B. mit neuer laufender Nummer. */
+  zeilenAngepasst: number;
   unbekannteTabellen: string[];
 }
 
@@ -93,6 +102,9 @@ export function exportDateiLesen(text: string): ExportDatei {
  *   späteren `geaendertAm`.
  * - Tool-Zeilen: Werden nur ergänzt, vorhandene Zeilen (gleiche `id`) bleiben
  *   unverändert. Tagebuch- und Dosiseinträge werden nie überschrieben.
+ * - Gab es den Einsatz hier schon, laufen neue Zeilen durch die Konfliktlösung der Tools
+ *   wie in einer Sitzung: Im Tagebuch bekommt ein Eintrag die nächste freie Nummer, wenn
+ *   seine hier schon vergeben ist.
  */
 export async function importieren(
   db: LagekitDB,
@@ -128,17 +140,25 @@ export async function importieren(
     einsaetzeUnveraendert: 0,
     zeilenNeu: 0,
     zeilenVorhanden: 0,
+    zeilenAngepasst: 0,
     unbekannteTabellen,
   };
 
+  const abgleich = abgleichFunktionen(optionen.tools);
+  const schonHier = new Set<string>();
   const tabellen = zeilenJeTabelle.map(({ name }) => db.table(name));
-  await db.transaction("rw", [db.einsaetze, ...tabellen], async () => {
+  await db.transaction("rw", [db.einsaetze, db.einstellungen, ...tabellen], async () => {
     for (const einsatz of datei.einsaetze) {
       const vorhanden = await db.einsaetze.get(einsatz.id);
       if (!vorhanden) {
         await db.einsaetze.add(einsatz);
+        // Andere Richtwerte als hier gelten nur für diesen Einsatz; ein vorhandener behält seine.
+        await einsatzWerteUebernehmen(db, einsatz.id, datei.einsatzWerte?.[einsatz.id] ?? {}, { nurAbweichende: true });
         ergebnis.einsaetzeNeu++;
-      } else if (einsatz.geaendertAm > vorhanden.geaendertAm) {
+        continue;
+      }
+      schonHier.add(einsatz.id);
+      if (einsatz.geaendertAm > vorhanden.geaendertAm) {
         await db.einsaetze.put(einsatz);
         ergebnis.einsaetzeAktualisiert++;
       } else {
@@ -151,7 +171,15 @@ export async function importieren(
         (await tabelle.bulkGet(zeilen.map((z) => z.id))).filter(Boolean).map((z) => z.id),
       );
       const neu = zeilen.filter((z) => !vorhandeneIds.has(z.id));
-      await tabelle.bulkAdd(neu);
+      const loesen = abgleich.get(name);
+      // In der Reihenfolge der Erfassung, damit neu vergebene Nummern ihr folgen.
+      const abzugleichen = loesen ? neu.filter((z) => schonHier.has(z.einsatzId)).sort(nachErfassung) : [];
+      await tabelle.bulkAdd(loesen ? neu.filter((z) => !schonHier.has(z.einsatzId)) : neu);
+      for (const zeile of abzugleichen) {
+        const angepasst = await loesen!(db, zeile);
+        await tabelle.add(angepasst);
+        if (JSON.stringify(angepasst) !== JSON.stringify(zeile)) ergebnis.zeilenAngepasst++;
+      }
       ergebnis.zeilenNeu += neu.length;
       ergebnis.zeilenVorhanden += zeilen.length - neu.length;
     }
@@ -160,9 +188,14 @@ export async function importieren(
   return ergebnis;
 }
 
+function nachErfassung(a: EinsatzbezogeneZeile, b: EinsatzbezogeneZeile): number {
+  const zeit = (z: EinsatzbezogeneZeile) => String((z as { erfasstAm?: unknown }).erfasstAm ?? "");
+  return zeit(a).localeCompare(zeit(b));
+}
+
 /** Dateiname wie `lagekit-2026-11-14-abc-2.json`. */
 export function exportDateiname(einsaetze: Einsatz[], jetzt: Date = new Date()): string {
-  const datum = jetzt.toISOString().slice(0, 10);
+  const datum = datumOrtszeit(jetzt);
   const teil =
     einsaetze.length === 1 ? einsaetze[0].stichwort : einsaetze.length === 0 ? "leer" : "alle";
   return `lagekit-${datum}-${dateinamenTeil(teil)}.json`;

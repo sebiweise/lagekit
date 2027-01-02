@@ -1,7 +1,8 @@
 import type { LagekitDB } from "@/core/db/db";
-import { toolTabellen } from "@/tools/registry";
+import { toolRegistry, toolTabellen } from "@/tools/registry";
 import { eintraege, eintragHinzufuegen, verfasserLesen } from "@/tools/einsatztagebuch/repository";
 import { aenderungenBeschreiben } from "./logic";
+import { einsatzWerteLoeschen } from "./werte";
 import {
   einsatzAenderungSchema,
   einsatzSchema,
@@ -55,13 +56,26 @@ async function aendern(
   return neu;
 }
 
-/** Schließt einen Einsatz ab; das Ende ist der übergebene Zeitpunkt. */
+/** Was im Einsatz noch läuft (z. B. Personen im Gefahrenbereich), je Zeile lesbar beschrieben. */
+export async function offeneVorgaenge(db: LagekitDB, id: string): Promise<string[]> {
+  return (await Promise.all(toolRegistry.map((tool) => tool.abschluss?.offen(db, id) ?? []))).flat();
+}
+
+/**
+ * Schließt einen Einsatz ab; das Ende ist der übergebene Zeitpunkt. Noch laufende Vorgänge
+ * der Tools enden zum selben Zeitpunkt, sonst wüchse etwa eine Dosis nach dem Einsatz weiter.
+ * Die Oberfläche fragt vorher nach (`offeneVorgaenge`).
+ */
 export function einsatzAbschliessen(
   db: LagekitDB,
   id: string,
   jetzt: Date = new Date(),
 ): Promise<Einsatz> {
-  return aendern(db, id, { status: "abgeschlossen", ende: jetzt.toISOString() }, jetzt);
+  const tabellen = toolTabellen().map((t) => db.table(t.name));
+  return db.transaction("rw", [db.einsaetze, ...tabellen], async () => {
+    for (const tool of toolRegistry) await tool.abschluss?.beenden(db, id, jetzt);
+    return aendern(db, id, { status: "abgeschlossen", ende: jetzt.toISOString() }, jetzt);
+  });
 }
 
 /**
@@ -127,6 +141,7 @@ export async function einsatzLoeschen(db: LagekitDB, id: string): Promise<void> 
   const tabellen = toolTabellen().map((t) => db.table(t.name));
   await db.transaction("rw", [db.einsaetze, db.einstellungen, db.ordner, ...tabellen], async () => {
     for (const tabelle of [...tabellen, db.ordner]) await tabelle.where("einsatzId").equals(id).delete();
+    await einsatzWerteLoeschen(db, id);
     await db.einsaetze.delete(id);
     if ((await aktiverEinsatzId(db)) === id) await db.einstellungen.delete(AKTIVER_EINSATZ);
   });

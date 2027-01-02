@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { LagekitDB } from "@/core/db/db";
 import { einsatzAnlegen } from "@/core/einsatz/repository";
+import { tagebuchCsv } from "@/tools/einsatztagebuch/export";
 import { eintragHinzufuegen } from "@/tools/einsatztagebuch/repository";
 import { sucheSpeichern } from "@/tools/recherche/repository";
-import { aufenthaltStarten, personAnlegen } from "@/tools/strahlenexposition/repository";
+import { aufenthalte, aufenthaltStarten, dosimeterSetzen, personAnlegen } from "@/tools/strahlenexposition/repository";
 import { berichtHtml, esc } from "./bericht";
 import { einsatzDatenLaden, einsatzSicherung, kurzbericht, paketDateiname, paketInhalt } from "./einsatz-paket";
 import { exportDateiLesen } from "./json";
@@ -69,6 +70,36 @@ describe("Einsatz-Paket", () => {
     expect(html).toContain("0,100 mSv"); // 100 µSv/h × 1 h
     expect(html).not.toMatch(/<script/i);
     expect(esc(`"'<>&`)).toBe("&quot;&#39;&lt;&gt;&amp;");
+  });
+
+  it("bewertet mit dem höheren Wert je Aufenthalt und nennt ihn", async () => {
+    const { db, einsatz } = await beispiel();
+    const [aufenthalt] = await aufenthalte(db).toArray();
+    await dosimeterSetzen(db, aufenthalt.id, 90);
+    const daten = (await einsatzDatenLaden(db, einsatz.id))!;
+    const jetzt = new Date("2026-11-15T09:00:00Z");
+    expect(berichtHtml(daten, { jetzt })).toContain("ab 80 % des Richtwerts (maßgeblich 90,000 mSv)");
+    expect(kurzbericht(daten, jetzt)).toContain("0,100 mSv, Dosimeter 90,000 mSv, maßgeblich 90,000 mSv, ab 80 %");
+  });
+
+  it("nennt bei Einsätzen über Mitternacht den Tag und schreibt CSV in Ortszeit", async () => {
+    const db = testDb();
+    const abends = new Date(2026, 10, 14, 23, 30);
+    const nachts = new Date(2026, 10, 15, 0, 20);
+    const einsatz = await einsatzAnlegen(db, { stichwort: "Nacht", ort: "", einheit: "" }, abends);
+    await eintragHinzufuegen(db, { einsatzId: einsatz.id, art: "Lage", inhalt: "vor Mitternacht", zeitpunkt: abends }, abends);
+    await eintragHinzufuegen(db, { einsatzId: einsatz.id, art: "Lage", inhalt: "nach Mitternacht", zeitpunkt: nachts }, nachts);
+    const daten = (await einsatzDatenLaden(db, einsatz.id))!;
+
+    const html = berichtHtml(daten, { jetzt: nachts });
+    expect(html).toContain("14.11. 23:30");
+    expect(html).toContain("15.11. 00:20");
+    expect(kurzbericht(daten, nachts)).toContain("2. 15.11. 00:20 Lage: nach Mitternacht");
+
+    const csv = tagebuchCsv(daten.eintraege);
+    expect(csv).toContain("14.11.2026 23:30:00");
+    expect(csv).not.toMatch(/T\d\d:\d\d/);
+    expect(paketDateiname(einsatz, nachts)).toBe("lagekit-2026-11-15-nacht.zip");
   });
 
   it("fasst den Einsatz kurz als Mailtext zusammen", async () => {

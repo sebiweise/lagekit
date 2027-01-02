@@ -1,6 +1,8 @@
+import { liveQuery } from "dexie";
 import type { LagekitDB } from "@/core/db/db";
 import { aktivenEinsatzSetzen } from "@/core/einsatz/repository";
 import type { Einsatz } from "@/core/einsatz/schema";
+import { einsatzWerteSammeln, einsatzWerteUebernehmen } from "@/core/einsatz/werte-abgleich";
 import { ablage, type GastAblage, type HostAblage } from "./ablage";
 import { AbgleichFehler, aenderungenAnwenden, standAnwenden, standErstellen } from "./daten";
 import { aenderungenBeobachten } from "./erfassung";
@@ -73,6 +75,11 @@ export interface HostGast {
   puffer?: Aenderung[][];
 }
 
+/** So viele Beitrittsanfragen zeigt der Host höchstens gleichzeitig; weitere lehnt er ab. */
+export const MAX_OFFENE_ANFRAGEN = 20;
+/** So viele getrennte und abgelehnte Geräte bleiben in der Liste stehen. */
+const MAX_ERLEDIGTE = 20;
+
 export class HostSitzung extends Beobachtbar {
   readonly rolle = "host" as const;
   gaeste: HostGast[] = [];
@@ -107,7 +114,29 @@ export class HostSitzung extends Beobachtbar {
       // Wer den Einsatz auf dem Host löscht, beendet die Sitzung; die Gäste behalten ihre Kopie.
       () => this.beenden("Der Einsatz wurde auf dem Host gelöscht."),
     );
+    const werte = this.werteBeobachten();
+    const tabellen = this.abmelden;
+    this.abmelden = () => {
+      tabellen();
+      werte();
+    };
     void this.speichern();
+  }
+
+  /** Ändert der Host z. B. Richtwerte, bekommen die Gäste sie sofort; beim Verbinden stehen sie im Stand. */
+  private werteBeobachten(): () => void {
+    let zuletzt: string | null = null;
+    const abo = liveQuery(() => einsatzWerteSammeln(this.db, this.einsatz.id)).subscribe({
+      next: (werte) => {
+        const text = JSON.stringify(werte);
+        if (zuletzt !== null && zuletzt !== text) {
+          for (const g of this.verbunden) g.verbindung?.senden({ typ: "werte", werte });
+        }
+        zuletzt = text;
+      },
+      error: (e) => console.warn("Lagekit: Richtwerte nicht an die Geräte verteilt", e),
+    });
+    return () => abo.unsubscribe();
   }
 
   private speichern() {
@@ -177,6 +206,14 @@ export class HostSitzung extends Beobachtbar {
    */
   async anfrageAufnehmen(code: string, quelle: HostGast["quelle"] = "qr", anfrageId = crypto.randomUUID()) {
     const anfrage = await codeLesen(PRAEFIX_ANFRAGE, code, anfrageSchema);
+    const bekannt = this.bekannt.has(anfrage.t.geraetId);
+    const andereOffene = this.offeneAnfragen.filter((g) => g.teilnehmer.geraetId !== anfrage.t.geraetId);
+    if (!bekannt && andereOffene.length >= MAX_OFFENE_ANFRAGEN) {
+      if (quelle === "kurzcode" && this.dienst && this.kurzcode && this.schluessel) {
+        await this.dienst.antworten(this.kurzcode, this.schluessel, anfrageId, null).catch(() => {});
+      }
+      throw new Error("Zu viele offene Beitrittsanfragen. Bitte zuerst einige zulassen oder ablehnen.");
+    }
     for (const alt of this.gaeste.filter((g) => g.teilnehmer.geraetId === anfrage.t.geraetId)) {
       alt.verbindung?.schliessen();
     }
@@ -187,11 +224,13 @@ export class HostSitzung extends Beobachtbar {
       status: "wartet-auf-freigabe",
       quelle,
       angekommenAm: new Date(),
-      wiederverbunden: this.bekannt.has(anfrage.t.geraetId),
+      wiederverbunden: bekannt,
       angebot: anfrage.s,
       eingang: new Reihe(),
     };
-    this.gaeste = [...this.gaeste, gast];
+    const erledigt = this.gaeste.filter((g) => g.status === "getrennt" || g.status === "abgelehnt");
+    const zuAlt = new Set(erledigt.slice(0, Math.max(0, erledigt.length - MAX_ERLEDIGTE)));
+    this.gaeste = [...this.gaeste.filter((g) => !zuAlt.has(g)), gast];
     this.melden();
     if (gast.wiederverbunden) await this.zulassen(anfrageId);
     return gast;
@@ -618,6 +657,9 @@ export class GastSitzung extends Beobachtbar {
         } catch (e) {
           console.warn("Lagekit: Änderung des Hosts nicht übernommen", e);
         }
+        return;
+      case "werte":
+        if (this.einsatz) await einsatzWerteUebernehmen(this.db, this.einsatz.id, n.werte);
         return;
       case "teilnehmer":
         this.teilnehmer = n.liste;

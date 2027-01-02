@@ -17,6 +17,80 @@ Regeln für diese Datei:
 - Am Handy sind alle Knöpfe, Felder und einzeln stehenden Links mindestens 44 px hoch, auch die Art-Auswahl im Einsatztagebuch, die Zoom-Knöpfe der Karte und das Inhaltsverzeichnis der Dokumentation.
 - Einträge im Dateibrowser, Suchtreffer der Karte und Dateiverweise zeigen bei Bedienung mit der Tastatur denselben Fokusrahmen wie alle anderen Knöpfe.
 
+## [0.15.0] - 2027-01-02
+
+### Geändert
+- In einer gemeinsamen Sitzung gelten auf allen Geräten die Richtwerte des Hosts, aber nur für diesen Einsatz. Bisher konnte dieselbe Person auf zwei Geräten verschiedene Ampeln haben.
+- Die Sicherung enthält die Richtwerte je Einsatz. Weichen sie beim Import von denen des Geräts ab, gelten sie nur für den importierten Einsatz und lassen sich unter „Richtwerte einstellen“ wieder verwerfen. Ältere Sicherungen bleiben lesbar.
+
+## [0.14.0] - 2027-01-02
+
+### Neu
+- Jahressumme je Person: War jemand im selben Kalenderjahr schon in anderen Einsätzen oder Übungen auf diesem Gerät, zeigen Karte und Dosisnachweis die Summe. Beim Richtwert „Übung“ warnt Lagekit ab 80 % und beim Erreichen von 1 mSv im Jahr. Die Zuordnung läuft über den Namen.
+
+## [0.13.0] - 2027-01-02
+
+### Neu
+- Erreicht eine Person 80 % oder 100 % ihres Richtwerts, warnt Lagekit auf jeder Seite, auch wenn gerade das Einsatztagebuch offen ist.
+- Solange jemand im Bereich ist, bleibt der Bildschirm an, wenn der Browser das kann. Abschaltbar in der Dosisüberwachung unter der Übersicht.
+
+## [0.12.0] - 2027-01-02
+
+### Neu
+- Name und Trupp einer Person lassen sich ändern, ohne ihre Aufenthalte zu verlieren.
+- Überschneiden sich Aufenthalte einer Person, weist ihre Karte darauf hin. Die Zeit zählt dort doppelt, meist ist ein Nachtrag falsch.
+- Beim Abschließen eines Einsatzes nennt Lagekit alle, die noch als „im Bereich“ geführt werden, und beendet ihre Aufenthalte erst nach Rückfrage.
+
+### Behoben
+- Nachträge mit einem Ende in der Zukunft werden abgelehnt.
+
+## [0.11.5] - 2027-01-02
+
+### Geändert
+- Dauert ein Einsatz über Mitternacht, zeigen Einsatztagebuch, Druck, Bericht, PDF, Mailtext und Dosisnachweis den Tag zur Uhrzeit.
+- CSV-Dateien enthalten Datum und Uhrzeit in Ortszeit (`14.11.2026 10:30:05`), sodass Excel und LibreOffice sie als Datum lesen. Wer die Dateien maschinell auswertet, muss das neue Format beachten.
+
+### Behoben
+- Dateinamen von Sicherung, ZIP, Bericht und CSV tragen kurz nach Mitternacht nicht mehr das Datum von gestern.
+
+## [0.11.4] - 2027-01-02
+
+### Behoben
+
+- Einsatztagebuch beim Import: Wurde ein Einsatz auf zwei Geräten getrennt weitergeführt, konnten nach dem Einlesen der Sicherung mehrere Einträge dieselbe laufende Nummer haben. Jetzt bekommt der hinzukommende Eintrag die nächste freie Nummer, und die App sagt, wie viele Einträge das betrifft.
+- Einsatztagebuch beim gemeinsamen Arbeiten: Der Host nimmt zu vorhandenen Einträgen keine Änderungen und Löschungen von anderen Geräten mehr an. Korrekturen gehen wie bisher als neuer Eintrag.
+
+## [0.11.3] - 2027-01-02
+
+### Geändert
+
+- Docker-Image, Vercel, Cloudflare und Netlify liefern Lagekit jetzt mit denselben Sicherheits-Kopfzeilen aus. Der Browser lädt damit keine Skripte von fremden Adressen, und andere Seiten können Lagekit nicht einbetten. Wer einen eigenen Webserver betreibt, findet die Werte unter Dokumentation → Statisches Hosting. GitHub Pages kann keine Kopfzeilen setzen.
+
+### Behoben
+
+- Docker: Die Karte und die Adresssuche senden wieder die Angabe, von welcher Domain sie kommen. OpenStreetMap verlangt das und kann Anfragen ohne sie ablehnen.
+
+## [0.11.2] - 2027-01-02
+
+### Geändert
+
+- Eigener Kurzcode-Dienst mit Docker Compose: Die neue Einstellung `LAGEKIT_PROXIES` sagt dem Dienst, wie viele eigene Proxys davorstehen (Standard 1). Wer einen Reverse-Proxy für HTTPS davor betreibt, setzt sie auf 2, sonst teilen sich alle Geräte die Begrenzung der Anfragen.
+- Beim gemeinsamen Arbeiten zeigt der Host höchstens 20 offene Beitrittsanfragen gleichzeitig; weitere lehnt er ab.
+
+### Behoben
+
+- Der Kurzcode-Dienst für Docker läuft bei ungültigen oder abgebrochenen Anfragen zuverlässig weiter und lehnt zu große Anfragen früh ab.
+- Verbindungsdaten aus Kurzcode, QR-Code und Datei werden vor dem Verbinden strenger geprüft.
+
+## [0.11.1] - 2027-01-02
+
+### Behoben
+
+- Strahlenexposition: Ampel, Restdosis und Restzeit fielen zu niedrig aus, wenn nur für einen Teil der Aufenthalte ein Dosimeterwert eingetragen war. Jetzt zählt je Aufenthalt der höhere Wert aus Berechnung und Dosimeter, danach wird summiert. Liegt diese Dosis über der berechneten, steht sie in der Karte der Person, in der Übersicht, im Dosisnachweis und im Einsatzbericht. Bewertungen laufender und früherer Einsätze können dadurch strenger ausfallen; gespeicherte Werte ändern sich nicht.
+- Die Vorplanung berücksichtigt jetzt auch die Dosimeterwerte der gewählten Person. Bisher konnte sie dadurch zu lange Aufenthalte nennen.
+- Trägt beim gemeinsamen Arbeiten ein anderes Gerät einen Dosimeterwert ein, erscheint er sofort im Feld. Bisher konnte der alte Wert ihn wieder überschreiben.
+- Ein Aufenthalt lässt sich jetzt auch beenden, wenn ihn ein Gerät mit vorgehender Uhr gestartet hat. Klappt das Beenden nicht, steht der Grund unter dem Knopf.
+
 ## [0.11.0] - 2026-12-19
 
 ### Neu

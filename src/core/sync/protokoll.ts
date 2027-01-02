@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { einsatzSchema } from "@/core/einsatz/schema";
+import { einsatzWerteSchema } from "@/core/einsatz/werte-abgleich";
 import { kompaktSchema } from "./verbindungscode";
 
 /** Version des Sitzungsprotokolls; Geräte mit anderer Version werden abgewiesen. */
@@ -58,7 +59,11 @@ export const nachrichtSchema = z.discriminatedUnion("typ", [
     typ: z.literal("stand"),
     einsatz: einsatzSchema,
     tabellen: z.record(z.string(), z.array(zeileSchema)),
+    /** Richtwerte u. Ä. des Hosts für diesen Einsatz; fehlt bei Hosts vor 0.15.0. */
+    werte: einsatzWerteSchema.optional(),
   }),
+  /** Host → Gäste: Werte für den Einsatz geändert. Ältere Gäste verwerfen die Nachricht. */
+  z.object({ typ: z.literal("werte"), werte: einsatzWerteSchema }),
   /** In beide Richtungen: einzelne Änderungen. */
   z.object({ typ: z.literal("aenderungen"), liste: z.array(aenderungSchema) }),
   /**

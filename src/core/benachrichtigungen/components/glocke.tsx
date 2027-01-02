@@ -75,8 +75,8 @@ export function Glocke() {
 
         {verlauf.length === 0 ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">
-            Noch nichts. Hier erscheinen neue Tagebucheinträge von anderen Geräten, neue Dateien, Geräte der
-            gemeinsamen Sitzung und neue Versionen.
+            Noch nichts. Hier erscheinen neue Tagebucheinträge von anderen Geräten, Warnungen zur Dosis, neue
+            Dateien, Geräte der gemeinsamen Sitzung und neue Versionen.
           </p>
         ) : (
           <ul className="flex-1 divide-y overflow-y-auto">

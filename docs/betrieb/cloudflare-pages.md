@@ -1,6 +1,6 @@
 # Cloudflare Pages
 
-Cloudflare Pages liefert statische Seiten kostenlos über das Netz von Cloudflare aus. Wer den Kurzcode-Dienst gleich mitbetreiben möchte, nimmt stattdessen einen Worker mit App und Kurzcode, siehe [Cloudflare Workers](cloudflare.md). Die mitgelieferten Dateien `_redirects` (Weiterleitung alter Adressen) und `_headers` (`sw.js` ohne Zwischenspeicher) wertet Pages von selbst aus; die Seite `404.html` nutzt Pages für unbekannte Adressen.
+Cloudflare Pages liefert statische Seiten kostenlos über das Netz von Cloudflare aus. Wer den Kurzcode-Dienst gleich mitbetreiben möchte, nimmt stattdessen einen Worker mit App und Kurzcode, siehe [Cloudflare Workers](cloudflare.md). Die mitgelieferten Dateien `_redirects` (Weiterleitung alter Adressen) und `_headers` (Sicherheits-Kopfzeilen, `sw.js` ohne Zwischenspeicher) wertet Pages von selbst aus; die Seite `404.html` nutzt Pages für unbekannte Adressen.
 
 ## Variante A: aus dem Repository bauen
 

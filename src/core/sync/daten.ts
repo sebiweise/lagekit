@@ -1,8 +1,9 @@
 import type { Transaction } from "dexie";
 import type { LagekitDB } from "@/core/db/db";
 import { exportErstellen } from "@/core/export/json";
+import { einsatzWerteSammeln, einsatzWerteUebernehmen } from "@/core/einsatz/werte-abgleich";
 import { einsatzSchema, type Einsatz } from "@/core/einsatz/schema";
-import { toolRegistry, toolTabellen } from "@/tools/registry";
+import { abgleichFunktionen, toolTabellen, unveraenderlicheTabellen } from "@/tools/registry";
 import type { EinsatzbezogeneZeile } from "@/tools/types";
 import type { ZodType } from "zod";
 import type { Aenderung, Nachricht } from "./protokoll";
@@ -39,21 +40,14 @@ export class AbgleichFehler extends Error {
   }
 }
 
-/** Konfliktlösungen der Tools je Tabelle (siehe `ToolManifest.abgleich`). */
-function abgleichFunktionen() {
-  const funktionen = new Map<string, (db: LagekitDB, zeile: EinsatzbezogeneZeile) => Promise<EinsatzbezogeneZeile>>();
-  for (const tool of toolRegistry) {
-    for (const [tabelle, f] of Object.entries(tool.abgleich ?? {})) funktionen.set(tabelle, f);
-  }
-  return funktionen;
-}
-
 /**
  * Wendet Änderungen der Gegenseite an. Nur bekannte Tabellen und nur Zeilen des
  * Sitzungs-Einsatzes; jede Zeile wird gegen ihr Schema geprüft. Alles oder nichts.
  *
  * Mit `konflikteLoesen` (nur der Host) laufen die Zeilen vorher durch die
- * Konfliktlösung der Tools. Rückgabe: die tatsächlich gespeicherten Änderungen.
+ * Konfliktlösung der Tools, und Zeilen unveränderlicher Tabellen (Einsatztagebuch) werden
+ * nur ergänzt: Für eine Änderung oder Löschung steht dann die vorhandene Zeile in der
+ * Rückgabe, damit auch der Absender sie zurückbekommt. Rückgabe: die tatsächlich gespeicherten Änderungen.
  */
 export async function aenderungenAnwenden(
   db: LagekitDB,
@@ -80,6 +74,7 @@ export async function aenderungenAnwenden(
   }
   const namen = [...new Set(geprueft.map((a) => a.tabelle))];
   const abgleich = optionen.konflikteLoesen ? abgleichFunktionen() : new Map();
+  const fest = optionen.konflikteLoesen ? unveraenderlicheTabellen() : new Set<string>();
   const gespeichert: Aenderung[] = [];
   await db.transaction("rw", namen.map((n) => db.table(n)), async (tx) => {
     fernTransaktionen.add(tx);
@@ -91,15 +86,24 @@ export async function aenderungenAnwenden(
         if (vorhanden && einsatzIdVon(a.tabelle, vorhanden) !== einsatzId) {
           throw new AbgleichFehler("Zeile gehört zu einem anderen Einsatz");
         }
+        if (vorhanden && fest.has(a.tabelle)) {
+          gespeichert.push({ ...a, zeile: vorhanden });
+          continue;
+        }
         const loesen = abgleich.get(a.tabelle);
         const zeile = loesen ? await loesen(db, a.zeile as unknown as EinsatzbezogeneZeile) : a.zeile;
         await tabelle.put(zeile);
         gespeichert.push({ ...a, zeile });
       } else {
-        gespeichert.push(a);
         // Löschen nur innerhalb des Sitzungs-Einsatzes.
         const vorhanden = (await tabelle.get(a.id)) as { id: string; einsatzId?: unknown } | undefined;
-        if (vorhanden && einsatzIdVon(a.tabelle, vorhanden) === einsatzId) await tabelle.delete(a.id);
+        const eigen = vorhanden && einsatzIdVon(a.tabelle, vorhanden) === einsatzId;
+        if (eigen && fest.has(a.tabelle)) {
+          gespeichert.push({ art: "put", tabelle: a.tabelle, zeile: vorhanden });
+          continue;
+        }
+        if (eigen) await tabelle.delete(a.id);
+        gespeichert.push(a);
       }
     }
   });
@@ -111,7 +115,7 @@ export async function standErstellen(db: LagekitDB, einsatzId: string): Promise<
   const exp = await exportErstellen(db, { einsatzIds: [einsatzId] });
   const einsatz = exp.einsaetze[0];
   if (!einsatz) throw new AbgleichFehler("Einsatz nicht gefunden");
-  return { typ: "stand", einsatz, tabellen: exp.tabellen };
+  return { typ: "stand", einsatz, tabellen: exp.tabellen, werte: await einsatzWerteSammeln(db, einsatzId) };
 }
 
 /**
@@ -135,9 +139,10 @@ export async function standAnwenden(db: LagekitDB, stand: Extract<Nachricht, { t
     );
   }
   const namen = [...tabellen.keys()];
-  await db.transaction("rw", namen.map((n) => db.table(n)), async (tx) => {
+  await db.transaction("rw", [db.einstellungen, ...namen.map((n) => db.table(n))], async (tx) => {
     fernTransaktionen.add(tx);
     await db.einsaetze.put(einsatz);
+    await einsatzWerteUebernehmen(db, einsatz.id, stand.werte ?? {});
     for (const name of namen) {
       if (name === "einsaetze") continue;
       const tabelle = db.table(name);

@@ -1,5 +1,6 @@
 import type { Table } from "dexie";
 import type { LagekitDB } from "@/core/db/db";
+import { einsatzWertLesen, einsatzWertSchreiben } from "@/core/einsatz/werte";
 import { STANDARD_RICHTWERT_ID, STANDARD_RICHTWERTE } from "./richtwerte";
 import {
   aufenthaltSchema,
@@ -14,6 +15,8 @@ import {
 export const TABELLE_PERSONEN = "dosisPersonen";
 export const TABELLE_AUFENTHALTE = "dosisAufenthalte";
 const RICHTWERTE_SCHLUESSEL = "strahlenexposition.richtwerte";
+const TOOL_ID = "strahlenexposition";
+export const richtwerteSchema = richtwertSchema.array().min(1);
 
 export function personen(db: LagekitDB): Table<Person, string> {
   return db.table(TABELLE_PERSONEN);
@@ -102,7 +105,11 @@ export async function aufenthaltStarten(
   });
 }
 
-/** Beendet laufende Aufenthalte der genannten Personen. */
+/**
+ * Beendet laufende Aufenthalte der genannten Personen. Hat ein Gerät mit vorgehender Uhr
+ * den Aufenthalt gestartet, liegt der Beginn hier noch in der Zukunft; dann endet er mit
+ * dem Beginn, statt sich gar nicht beenden zu lassen.
+ */
 export async function aufenthaltBeenden(
   db: LagekitDB,
   personIds: string[],
@@ -113,11 +120,26 @@ export async function aufenthaltBeenden(
     for (const personId of personIds) {
       const offen = await laufender(db, personId);
       if (!offen) continue;
-      await aufenthalte(db).put(aufenthaltSchema.parse({ ...offen, ende: jetzt.toISOString() }));
+      const ende = new Date(Math.max(jetzt.getTime(), new Date(offen.beginn).getTime()));
+      await aufenthalte(db).put(aufenthaltSchema.parse({ ...offen, ende: ende.toISOString() }));
       anzahl++;
     }
     return anzahl;
   });
+}
+
+/** Laufende Aufenthalte eines Einsatzes mit dem Namen der Person, nach Name sortiert. */
+export async function laufendeAufenthalte(
+  db: LagekitDB,
+  einsatzId: string,
+): Promise<{ person: Person; aufenthalt: Aufenthalt }[]> {
+  const nachId = new Map((await personen(db).where("einsatzId").equals(einsatzId).toArray()).map((p) => [p.id, p]));
+  return (await aufenthalte(db).where("einsatzId").equals(einsatzId).toArray())
+    .flatMap((aufenthalt) => {
+      const person = nachId.get(aufenthalt.personId);
+      return aufenthalt.ende === null && person ? [{ person, aufenthalt }] : [];
+    })
+    .sort((a, b) => a.person.name.localeCompare(b.person.name, "de"));
 }
 
 /** Trägt einen abgeschlossenen Aufenthalt nach (z. B. vom Whiteboard übernommen). */
@@ -189,10 +211,27 @@ export async function aufenthaltLoeschen(db: LagekitDB, id: string): Promise<voi
   await aufenthalte(db).delete(id);
 }
 
-/** Einstellbare Richtwerte; ohne Einstellung gelten die Standardwerte. */
+/**
+ * Richtwerte für einen Einsatz: vom Host der Sitzung oder aus einer Sicherung, sonst die des Geräts.
+ * Sonst hätte dieselbe Person auf zwei Geräten verschiedene Ampeln.
+ */
+export async function richtwerteFuerEinsatz(
+  db: LagekitDB,
+  einsatzId: string,
+): Promise<{ richtwerte: Richtwert[]; uebernommen: boolean }> {
+  const eigene = await einsatzWertLesen(db, einsatzId, TOOL_ID, richtwerteSchema);
+  return eigene ? { richtwerte: eigene, uebernommen: true } : { richtwerte: await richtwerteLesen(db), uebernommen: false };
+}
+
+/** Verwirft übernommene Richtwerte; für den Einsatz gelten wieder die des Geräts. */
+export function uebernommeneRichtwerteVerwerfen(db: LagekitDB, einsatzId: string): Promise<void> {
+  return einsatzWertSchreiben(db, einsatzId, TOOL_ID, null);
+}
+
+/** Einstellbare Richtwerte des Geräts; ohne Einstellung gelten die Standardwerte. */
 export async function richtwerteLesen(db: LagekitDB): Promise<Richtwert[]> {
   const eintrag = await db.einstellungen.get(RICHTWERTE_SCHLUESSEL);
-  const geprueft = richtwertSchema.array().min(1).safeParse(eintrag?.wert);
+  const geprueft = richtwerteSchema.safeParse(eintrag?.wert);
   return geprueft.success ? geprueft.data : STANDARD_RICHTWERTE;
 }
 
@@ -203,6 +242,6 @@ export async function richtwerteSpeichern(db: LagekitDB, werte: Richtwert[] | nu
   }
   await db.einstellungen.put({
     schluessel: RICHTWERTE_SCHLUESSEL,
-    wert: richtwertSchema.array().min(1).parse(werte),
+    wert: richtwerteSchema.parse(werte),
   });
 }

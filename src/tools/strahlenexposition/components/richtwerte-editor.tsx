@@ -1,5 +1,8 @@
 "use client";
 
+// Sitzungen sind veränderliche Objekte; der React Compiler darf hier nichts zwischenspeichern.
+"use no memo";
+
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,15 +12,28 @@ import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getDb } from "@/core/db/db";
-import { richtwerteSpeichern } from "../repository";
+import { useSitzung } from "@/core/sync/hooks";
+import { richtwerteSpeichern, uebernommeneRichtwerteVerwerfen } from "../repository";
 import { richtwerteFormularSchema, type Richtwert, type RichtwerteFormularWerte } from "../schema";
 
 function alsText(richtwerte: Richtwert[]): RichtwerteFormularWerte {
   return { werte: richtwerte.map((r) => ({ grenzeMsv: String(r.grenzeMsv).replace(".", ",") })) };
 }
 
-/** Richtwerte anpassen; gilt für alle Einsätze auf diesem Gerät. */
-export function RichtwerteEditor({ richtwerte }: { richtwerte: Richtwert[] }) {
+/**
+ * Richtwerte anpassen; gilt für alle Einsätze auf diesem Gerät. Hat der Einsatz Richtwerte vom Host
+ * oder aus einer Sicherung (`uebernommenFuer`), sind sie hier nur zu sehen und lassen sich verwerfen.
+ * Ein Gast in laufender Sitzung kann das nicht, sonst wichen die Ampeln wieder ab.
+ */
+export function RichtwerteEditor({
+  richtwerte,
+  uebernommenFuer = null,
+}: {
+  richtwerte: Richtwert[];
+  uebernommenFuer?: string | null;
+}) {
+  const sitzung = useSitzung();
+  const vomHost = sitzung?.rolle === "gast" && sitzung.status !== "abgelehnt" && sitzung.einsatz?.id === uebernommenFuer;
   const [meldung, setMeldung] = useState<string | null>(null);
   const form = useForm({ resolver: zodResolver(richtwerteFormularSchema), defaultValues: alsText(richtwerte) });
 
@@ -66,6 +82,7 @@ export function RichtwerteEditor({ richtwerte }: { richtwerte: Richtwert[] }) {
                         aria-label={`Richtwert ${r.bezeichnung}`}
                         aria-invalid={fieldState.invalid}
                         inputMode="decimal"
+                        readOnly={uebernommenFuer !== null}
                         className="h-11 w-24"
                       />
                       {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -78,14 +95,29 @@ export function RichtwerteEditor({ richtwerte }: { richtwerte: Richtwert[] }) {
           ))}
         </TableBody>
       </Table>
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="secondary">
-          Richtwerte speichern
-        </Button>
-        <Button type="button" variant="ghost" onClick={() => void zuruecksetzen()}>
-          Standardwerte
-        </Button>
-      </div>
+      {uebernommenFuer === null ? (
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="secondary">
+            Richtwerte speichern
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => void zuruecksetzen()}>
+            Standardwerte
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-col items-start gap-2" data-testid="richtwerte-uebernommen">
+          <p className="text-sm">
+            {vomHost
+              ? "In der gemeinsamen Sitzung gelten die Richtwerte des Hosts. Ändern lassen sie sich dort."
+              : "Für diesen Einsatz gelten die Richtwerte aus der gemeinsamen Sitzung oder der importierten Sicherung."}
+          </p>
+          {!vomHost && (
+            <Button type="button" variant="outline" onClick={() => void uebernommeneRichtwerteVerwerfen(getDb(), uebernommenFuer)}>
+              Richtwerte dieses Geräts verwenden
+            </Button>
+          )}
+        </div>
+      )}
       {meldung && <p role="status">{meldung}</p>}
     </form>
   );

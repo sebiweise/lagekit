@@ -9,22 +9,26 @@ Bei gleichbleibender Ortsdosisleistung (ODL) gilt je Aufenthalt:
 ```
 D = Ḣ · t                     Dosis = Ortsdosisleistung × Aufenthaltsdauer
 D_gesamt = Σ Ḣᵢ · tᵢ           Summe über alle Aufenthalte einer Person
-t_max = (D_Richtwert − D_bisher) / Ḣ    Vorplanung: zulässige Aufenthaltsdauer
+D_maßgeblich = Σ max(Dᵢ, Dosimeterᵢ)    Dosis für Ampel, Restdosis und Vorplanung
+t_max = (D_Richtwert − D_maßgeblich) / Ḣ    Vorplanung: zulässige Aufenthaltsdauer
 ```
 
 - Gerechnet wird intern in mSv und Stunden. Die ODL wird mit ihrer Einheit (µSv/h, mSv/h oder Sv/h) gespeichert und erst beim Rechnen umgerechnet (1 Sv/h = 1000 mSv/h, 1 mSv/h = 1000 µSv/h).
 - Ändert sich die ODL oder der Ort während eines Aufenthalts, endet der laufende Aufenthalt und ein neuer beginnt zum selben Zeitpunkt. Das geht je Person oder für einen ganzen Trupp.
 - Laufende Aufenthalte werden bis zur aktuellen Gerätezeit gerechnet.
+- Liegt der Beginn wegen abweichender Geräteuhren beim Beenden noch in der Zukunft, endet der Aufenthalt mit seinem Beginn.
 - Jede Dosis zeigt ihren Rechenweg, z. B. `D = 0,600 mSv/h × 0,5000 h = 0,300 mSv`.
-- Ein abgelesener Dosimeterwert wird zusätzlich gespeichert und neben dem berechneten Wert angezeigt. Für die Ampel zählt der höhere der beiden Werte.
+- Ein abgelesener Dosimeterwert wird zusätzlich gespeichert und neben dem berechneten Wert angezeigt. Für Ampel, Restdosis und Vorplanung zählt je Aufenthalt der höhere der beiden Werte; erst danach wird summiert. Beispiel: Aufenthalt A berechnet 5 mSv, Dosimeter 15 mSv, Aufenthalt B berechnet 10 mSv ohne Dosimeterwert: maßgeblich sind 15 + 10 = 25 mSv.
 - Ampel: Grün unter 80 % des Richtwerts, Gelb ab 80 %, Rot ab Erreichen des Richtwerts. Die Schwelle steht als `WARN_ANTEIL` in `src/tools/strahlenexposition/logic.ts`.
+- Erreicht eine Person 80 % oder 100 % ihres Richtwerts, warnt die App auf jeder Seite mit einer Einblendung und an der Glocke, je Stufe einmal. Geprüft wird alle 5 Sekunden, solange die App sichtbar ist. Bei ausgeschaltetem Bildschirm oder geschlossener App gibt es keine Warnung; deshalb bleibt der Bildschirm während laufender Aufenthalte an, wenn der Browser das kann (abschaltbar).
+- Jahressumme: Hat eine Person im selben Kalenderjahr auch in anderen Einsätzen auf dem Gerät Aufenthalte, zeigen Karte und Nachweis die Summe der maßgeblichen Dosen. Es zählt der Beginn des Aufenthalts in Ortszeit. Gilt für die Person der Richtwert „Übung“, wird die Summe zusätzlich gegen ihn geprüft, ebenfalls mit 80 % und 100 %.
 - Grenzen der Rechnung: Sie unterstellt eine konstante ODL je Aufenthalt und kennt weder Inkorporation noch Kontamination. Sie ersetzt kein Dosimeter.
 
 Code: `src/tools/strahlenexposition/logic.ts`, Tests: `logic.test.ts`.
 
 ## Voreingestellte Richtwerte
 
-Die Richtwerte lassen sich im Tool unter „Richtwerte einstellen“ je Gerät ändern.
+Die Richtwerte lassen sich im Tool unter „Richtwerte einstellen“ je Gerät ändern. In einer gemeinsamen Sitzung gelten für den Einsatz die Richtwerte des Hosts, nach einem Import die aus der Sicherung. Das Tool zeigt das an, und außerhalb der Sitzung lassen sie sich wieder verwerfen.
 
 | Einsatzanlass | Richtwert | Quelle | Status |
 | --- | --- | --- | --- |
@@ -46,7 +50,8 @@ Die Hinweise zu Schwangeren, Minderjährigen und Freiwilligen stehen im Tool bei
 
 ## Grenzen
 
-- Das Tool rechnet je Einsatz. Eine Jahressumme je Person über mehrere Einsätze und Übungen (etwa für den Übungswert von 1 mSv je Kalenderjahr) bildet es nicht; sie ist gesondert zu führen.
+- Ampel, Restdosis und Vorplanung rechnen je Einsatz. Die Jahressumme ist ein Hinweis daneben und verändert sie nicht.
+- Die Jahressumme ersetzt keine zentrale Dosisführung: Sie kennt nur Einsätze, die auf dem Gerät gespeichert sind, und ordnet über den Namen zu. Anders geschriebene Namen fehlen, gleichnamige Personen aus verschiedenen Einsätzen werden zusammengezählt. In einer gemeinsamen Sitzung kann sie je Gerät verschieden sein.
 - Die Vorplanung rechnet ohne Sicherheitszuschlag.
 
 ## Quellen

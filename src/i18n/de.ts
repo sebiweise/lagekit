@@ -65,6 +65,10 @@ export const de = {
     ausgewaehlt: "ausgewählt",
     auswaehlen: "Auswählen",
     abschliessen: "Abschließen",
+    nochOffenTitel: "Noch jemand im Bereich",
+    nochOffenText:
+      "Diese Aufenthalte laufen noch. Prüfen Sie, ob alle zurück sind. Beim Abschließen enden sie mit der aktuellen Uhrzeit.",
+    beendenUndAbschliessen: "Beenden und abschließen",
     wiederOeffnen: "Wieder öffnen",
     exportieren: "Exportieren",
     loeschen: "Löschen",
@@ -85,6 +89,8 @@ export const de = {
     importieren: "Sicherung importieren",
     importErfolg: (neu: number, aktualisiert: number, unveraendert: number, zeilen: number) =>
       `Import abgeschlossen: ${neu} neue, ${aktualisiert} aktualisierte, ${unveraendert} unveränderte Einsätze, ${zeilen} neue Einträge.`,
+    importAngepasst: (anzahl: number) =>
+      `${anzahl === 1 ? "1 Tagebuch-Eintrag bekam" : `${anzahl} Tagebuch-Einträge bekamen`} eine neue laufende Nummer, weil die bisherige hier schon vergeben war.`,
     importUnbekannt: (tabellen: string) =>
       `Nicht übernommen, weil diese Version die Daten nicht kennt: ${tabellen}. Bitte Lagekit aktualisieren.`,
     importFehler: "Import fehlgeschlagen",
