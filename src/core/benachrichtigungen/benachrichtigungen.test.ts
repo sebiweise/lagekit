@@ -5,8 +5,10 @@ import { aenderungenAnwenden } from "@/core/sync/daten";
 import type { Sitzung } from "@/core/sync/sitzung";
 import { eintragHinzufuegen } from "@/tools/einsatztagebuch/repository";
 import type { Eintrag } from "@/tools/einsatztagebuch/schema";
-import { SAMMEL_WARTEZEIT_MS, sitzungMeldungen, standLesen, TagebuchAbgleich, tagebuchBeobachten } from "./quellen";
-import { dateienMeldung, SAMMEL_AB, tagebuchMeldung } from "./texte";
+import type { Ampel } from "@/tools/strahlenexposition/logic";
+import { aufenthaltStarten, personAnlegen } from "@/tools/strahlenexposition/repository";
+import { DosisAbgleich, dosisBeobachten, SAMMEL_WARTEZEIT_MS, sitzungMeldungen, standLesen, TagebuchAbgleich, tagebuchBeobachten } from "./quellen";
+import { dateienMeldung, dosisMeldung, type DosisStand, SAMMEL_AB, tagebuchMeldung } from "./texte";
 import {
   _zuruecksetzen,
   alleGelesen,
@@ -99,6 +101,63 @@ describe("TagebuchAbgleich", () => {
     expect(a.neue("e", [e1, e2])).toEqual([e2]);
     expect(a.neue("e", [e1, e2])).toEqual([]);
     expect(a.neue("f", [eintrag(1)])).toEqual([]);
+  });
+});
+
+describe("Dosis", () => {
+  const stand = (name: string, ampel: Ampel, teil: Partial<DosisStand> = {}): DosisStand => ({
+    personId: name,
+    name,
+    ampel,
+    massgeblichMsv: 80.5,
+    grenzeMsv: 100,
+    laufend: true,
+    ...teil,
+  });
+
+  it("meldet jede Stufe einmal und nach einem Rückgang erneut", () => {
+    const a = new DosisAbgleich();
+    expect(a.gestiegen([stand("M", "gruen")])).toEqual([]);
+    expect(a.gestiegen([stand("M", "gelb")])).toHaveLength(1);
+    expect(a.gestiegen([stand("M", "gelb")])).toEqual([]);
+    expect(a.gestiegen([stand("M", "rot")])).toHaveLength(1);
+    expect(a.gestiegen([stand("M", "gruen")])).toEqual([]);
+    expect(a.gestiegen([stand("M", "rot")])).toHaveLength(1);
+  });
+
+  it("meldet beim Öffnen nur, wer gerade im Bereich ist, und nach dem Neuladen nichts doppelt", () => {
+    const a = new DosisAbgleich();
+    const liste = [stand("M", "gelb"), stand("S", "rot", { laufend: false })];
+    expect(a.gestiegen(liste).map((s) => s.name)).toEqual(["M"]);
+    expect(DosisAbgleich.ausText(a.alsText()).gestiegen(liste)).toEqual([]);
+    expect(DosisAbgleich.ausText("kaputt").gestiegen(liste)).toHaveLength(1);
+  });
+
+  it("nennt Werte und fasst einen Trupp zusammen", () => {
+    expect(dosisMeldung([], "gelb")).toBeNull();
+    expect(dosisMeldung([stand("Meier", "gelb")], "gelb")).toMatchObject({
+      titel: "Meier: 80 % des Richtwerts erreicht",
+      text: "80,500 mSv von 100 mSv.",
+      wichtig: true,
+    });
+    const rot = dosisMeldung([stand("Meier", "rot"), stand("Schulz", "rot")], "rot")!;
+    expect(rot.titel).toBe("2 Personen: Richtwert erreicht");
+    expect(rot.text).toContain("Schulz: 80,500 mSv von 100 mSv. Bereich sofort verlassen.");
+    expect(dosisMeldung([stand("Meier", "rot", { laufend: false })], "rot")!.text).not.toContain("verlassen");
+  });
+
+  it("beobachtet den aktiven Einsatz", async () => {
+    const db = new LagekitDB(`test-${crypto.randomUUID()}`);
+    const einsatz = await einsatzAnlegen(db, { stichwort: "Übung" });
+    const person = await personAnlegen(db, { einsatzId: einsatz.id, name: "Meier" });
+    const gemeldet: BenachrichtigungEingabe[] = [];
+    const stopp = dosisBeobachten(db, (m) => gemeldet.push(m));
+    // 90 mSv bei 100 mSv Richtwert: seit einer Stunde bei 90 mSv/h.
+    await aufenthaltStarten(db, [person.id], { ort: "Halle", odl: 90, odlEinheit: "mSv/h" }, new Date(Date.now() - 3_600_000));
+    await expect.poll(() => gemeldet.length).toBe(1);
+    expect(gemeldet[0].titel).toBe("Meier: 80 % des Richtwerts erreicht");
+    stopp();
+    await db.delete();
   });
 });
 

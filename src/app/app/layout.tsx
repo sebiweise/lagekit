@@ -8,6 +8,7 @@ import { AppGenutzt } from "@/core/pwa/components/app-genutzt";
 import { UmzugHinweis } from "@/core/pwa/components/umzug-hinweis";
 import { UpdateHinweis } from "@/core/pwa/components/update-hinweis";
 import { SitzungHinweis } from "@/core/sync/components/sitzung-hinweis";
+import { BildschirmAnlassen } from "@/tools/strahlenexposition/components/bildschirm-anlassen";
 
 /** Die App unter `/app/`: Kopfzeile, Navigation, Hinweise und Benachrichtigungen. */
 export default function AppLayout({ children }: LayoutProps<"/app">) {
@@ -28,6 +29,7 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
       <UntereLeiste />
       <DateiVorschau />
       <Benachrichtigungen />
+      <BildschirmAnlassen />
       <AppGenutzt />
     </div>
   );
