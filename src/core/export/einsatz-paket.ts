@@ -8,6 +8,10 @@ import { tagebuchCsv } from "@/tools/einsatztagebuch/export";
 import { chronologisch, korrekturen } from "@/tools/einsatztagebuch/logic";
 import { eintraege as eintraegeTabelle } from "@/tools/einsatztagebuch/repository";
 import type { Eintrag } from "@/tools/einsatztagebuch/schema";
+import { kraefteCsv } from "@/tools/kraefte/export";
+import { berichtText } from "@/tools/kraefte/logic";
+import { einheitenDesEinsatzes } from "@/tools/kraefte/repository";
+import type { Einheit } from "@/tools/kraefte/schema";
 import { suchverlaufCsv } from "@/tools/recherche/export";
 import { verlaufSortieren } from "@/tools/recherche/logic";
 import { suchen as suchenTabelle } from "@/tools/recherche/repository";
@@ -28,19 +32,21 @@ export interface EinsatzDaten {
   aufenthalte: Aufenthalt[];
   richtwerte: Richtwert[];
   suchen: Suche[];
+  einheiten: Einheit[];
 }
 
 export async function einsatzDatenLaden(db: LagekitDB, einsatzId: string): Promise<EinsatzDaten | null> {
   const einsatz = await db.einsaetze.get(einsatzId);
   if (!einsatz) return null;
-  const [eintraege, personen, aufenthalte, richtwerte, suchen] = await Promise.all([
+  const [eintraege, personen, aufenthalte, richtwerte, suchen, einheiten] = await Promise.all([
     eintraegeTabelle(db).where("einsatzId").equals(einsatzId).toArray(),
     personenTabelle(db).where("einsatzId").equals(einsatzId).sortBy("name"),
     aufenthalteTabelle(db).where("einsatzId").equals(einsatzId).sortBy("beginn"),
     richtwerteFuerEinsatz(db, einsatzId).then((r) => r.richtwerte),
     suchenTabelle(db).where("einsatzId").equals(einsatzId).toArray(),
+    einheitenDesEinsatzes(db, einsatzId),
   ]);
-  return { einsatz, eintraege, personen, aufenthalte, richtwerte, suchen: verlaufSortieren(suchen) };
+  return { einsatz, eintraege, personen, aufenthalte, richtwerte, suchen: verlaufSortieren(suchen), einheiten };
 }
 
 /** Eine Datei, die zusätzlich ins ZIP kommt, z. B. aus einem verknüpften Ordner. */
@@ -114,6 +120,8 @@ export function kurzbericht(daten: EinsatzDaten, jetzt: Date = new Date()): stri
     `Stand: ${formatDatumZeit(jetzt)}`,
   ].filter((z): z is string => z !== null);
 
+  if (daten.einheiten.length > 0) zeilen.push("", `Kräfte: ${berichtText(daten.einheiten)}`);
+
   const dosis = dosisUebersicht(daten, jetzt);
   if (dosis.length > 0) {
     zeilen.push("", "Strahlenexposition:");
@@ -174,6 +182,7 @@ export function paketInhalt(
     { pfad: "sicherung.json", inhalt: JSON.stringify(sicherung, null, 2) },
   ];
   if (daten.eintraege.length > 0) eintraege.push({ pfad: "einsatztagebuch.csv", inhalt: tagebuchCsv(daten.eintraege) });
+  if (daten.einheiten.length > 0) eintraege.push({ pfad: "kraefte.csv", inhalt: kraefteCsv(daten.einheiten) });
   if (daten.aufenthalte.length > 0) {
     eintraege.push({ pfad: "strahlenexposition.csv", inhalt: dosisCsv(daten.personen, daten.aufenthalte, daten.richtwerte, jetzt) });
   }

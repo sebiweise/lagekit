@@ -13,7 +13,7 @@ Inhalt (`paketInhalt` in `einsatz-paket.ts`):
 | `LIESMICH.txt` | Was im Archiv steckt |
 | `einsatzbericht.html`, `einsatzbericht.pdf` | Bericht; HTML öffnet in jedem Browser, PDF zum Verschicken |
 | `sicherung.json` | Lagekit-Sicherung des Einsatzes, wieder importierbar |
-| `einsatztagebuch.csv`, `strahlenexposition.csv`, `suchverlauf.csv` | nur wenn es Daten gibt; Zeiten in Ortszeit (`14.11.2026 10:30:05`), Excel und LibreOffice lesen sie als Datum |
+| `einsatztagebuch.csv`, `kraefte.csv`, `strahlenexposition.csv`, `suchverlauf.csv` | nur wenn es Daten gibt; Zeiten in Ortszeit (`14.11.2026 10:30:05`), Excel und LibreOffice lesen sie als Datum |
 | `dateien/<Ordner>/…` | verknüpfte Ordner und einmalig hinzugefügte Dateien (`dateien/Anhänge/`) |
 
 ## Einsatzbericht

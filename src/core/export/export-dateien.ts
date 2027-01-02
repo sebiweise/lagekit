@@ -2,6 +2,7 @@ import type { LagekitDB } from "@/core/db/db";
 import { ordnerDurchsuchen, zugriffPruefen } from "@/core/dateien/ordner";
 import { ordnerDesEinsatzes } from "@/core/dateien/repository";
 import { tagebuchCsv } from "@/tools/einsatztagebuch/export";
+import { kraefteCsv } from "@/tools/kraefte/export";
 import { suchverlaufCsv } from "@/tools/recherche/export";
 import { dosisCsv } from "@/tools/strahlenexposition/export";
 import { berichtHtml } from "./bericht";
@@ -9,13 +10,14 @@ import { einsatzSicherung, paketDateiname, paketInhalt, type AnhangDatei, type E
 import { zipErstellen } from "./zip";
 
 /** Was sich einzeln herunterladen, mailen oder teilen lässt. */
-export type ExportArt = "pdf" | "zip" | "bericht" | "sicherung" | "tagebuch" | "strahlen" | "suchverlauf";
+export type ExportArt = "pdf" | "zip" | "bericht" | "sicherung" | "tagebuch" | "kraefte" | "strahlen" | "suchverlauf";
 
 export const EXPORT_ARTEN: { art: ExportArt; titel: string; kurz: string }[] = [
   { art: "pdf", titel: "Einsatzbericht (PDF)", kurz: "Bericht (PDF)" },
   { art: "zip", titel: "Alles als ZIP", kurz: "ZIP" },
   { art: "bericht", titel: "Einsatzbericht (HTML, druckbar)", kurz: "Bericht (HTML)" },
   { art: "tagebuch", titel: "Einsatztagebuch (CSV)", kurz: "Tagebuch (CSV)" },
+  { art: "kraefte", titel: "Kräfteübersicht (CSV)", kurz: "Kräfte (CSV)" },
   { art: "strahlen", titel: "Strahlenexposition (CSV)", kurz: "Strahlen (CSV)" },
   { art: "suchverlauf", titel: "Suchverlauf (CSV)", kurz: "Suchverlauf (CSV)" },
   { art: "sicherung", titel: "Lagekit-Sicherung (JSON)", kurz: "Sicherung (JSON)" },
@@ -24,6 +26,7 @@ export const EXPORT_ARTEN: { art: ExportArt; titel: string; kurz: string }[] = [
 /** Gibt es für diese Art überhaupt Inhalt? */
 export function exportArtVorhanden(art: ExportArt, daten: EinsatzDaten): boolean {
   if (art === "tagebuch") return daten.eintraege.length > 0;
+  if (art === "kraefte") return daten.einheiten.length > 0;
   if (art === "strahlen") return daten.aufenthalte.length > 0;
   if (art === "suchverlauf") return daten.suchen.length > 0;
   return true;
@@ -97,6 +100,8 @@ export async function exportDateiErstellen(
       return text(JSON.stringify(await einsatzSicherung(db, daten.einsatz.id, jetzt), null, 2), name("json"), "application/json");
     case "tagebuch":
       return text(tagebuchCsv(daten.eintraege), name("csv", "-tagebuch"), "text/csv");
+    case "kraefte":
+      return text(kraefteCsv(daten.einheiten), name("csv", "-kraefte"), "text/csv");
     case "strahlen":
       return text(dosisCsv(daten.personen, daten.aufenthalte, daten.richtwerte, jetzt), name("csv", "-dosis"), "text/csv");
     case "suchverlauf":

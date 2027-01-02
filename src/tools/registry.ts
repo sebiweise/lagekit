@@ -1,5 +1,6 @@
 import { dateienManifest } from "./dateien/manifest";
 import { einsatztagebuchManifest } from "./einsatztagebuch/manifest";
+import { kraefteManifest } from "./kraefte/manifest";
 import { karteManifest } from "./karte/manifest";
 import { rechercheManifest } from "./recherche/manifest";
 import { strahlenexpositionManifest } from "./strahlenexposition/manifest";
@@ -12,6 +13,7 @@ import type { AbgleichFunktion, ToolManifest } from "./types";
 export const toolRegistry: ToolManifest[] = [
   strahlenexpositionManifest,
   einsatztagebuchManifest,
+  kraefteManifest,
   karteManifest,
   dateienManifest,
   rechercheManifest,

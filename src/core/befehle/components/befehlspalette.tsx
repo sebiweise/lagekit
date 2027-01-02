@@ -18,6 +18,7 @@ import {
   Save,
   Search,
   Sun,
+  Truck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -353,6 +354,14 @@ function einsatzBefehle(
       stichworte: ["Zeitgeber", "Timer", "Wecker", "Erinnerung", "Lagemeldung", "abfragen"],
       icon: AlarmClock,
       ausfuehren: auftrag("/app/tools/einsatztagebuch/", "wiedervorlage-neu"),
+    });
+    befehle.push({
+      id: "einheit-neu",
+      text: "Einheit erfassen",
+      hinweis: "Fahrzeug oder Einheit mit Stärke, für die Kräfteübersicht",
+      stichworte: ["Kräfte", "Fahrzeug", "Stärke", "Stärkemeldung", "Ankunft"],
+      icon: Truck,
+      ausfuehren: auftrag("/app/tools/kraefte/", "einheit-neu"),
     });
   }
   befehle.push({

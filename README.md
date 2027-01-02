@@ -21,13 +21,14 @@ Die App startet offline, Einsätze lassen sich verwalten und per JSON-Sicherung 
 - Anzeige "Offline bereit", installierte Version, Netzstatus, dauerhafter Speicher, Gerätezeit
 - Updates werden erst nach Klick auf "Jetzt aktualisieren" aktiv, nie mitten im Einsatz. Vorher zeigt `/app/aenderungen/`, was die neue Version ändert und ob gespeicherte Daten umgestellt werden ([CHANGELOG.md](CHANGELOG.md))
 - Lokale Datenbank (IndexedDB über Dexie) mit Einsatz-Tabelle und Migrationsgerüst
-- **Befehlspalette** mit Strg+K (Mac: ⌘K) oder dem Suchknopf in der Kopfzeile, am Handy unter „Mehr“: Tools und Seiten öffnen, Tagebuch-Eintrag schreiben, Wiedervorlage anlegen, Einsatz anlegen, bearbeiten oder wechseln, Bericht drucken, Einsatz sichern, Darstellung umschalten und Begriffe direkt in den externen Tools suchen
+- **Befehlspalette** mit Strg+K (Mac: ⌘K) oder dem Suchknopf in der Kopfzeile, am Handy unter „Mehr“: Tools und Seiten öffnen, Tagebuch-Eintrag schreiben, Wiedervorlage anlegen, Einheit erfassen, Einsatz anlegen, bearbeiten oder wechseln, Bericht drucken, Einsatz sichern, Darstellung umschalten und Begriffe direkt in den externen Tools suchen
 - Einsatz-Verwaltung unter `/app/einsatz/`: anlegen, aktiven Einsatz wechseln, abschließen (mit Rückfrage, wenn noch jemand im Bereich oder eine Wiedervorlage offen ist, und Erinnerung an die Sicherung), wieder öffnen, löschen mit Rückfrage
 - JSON-Sicherung je Einsatz oder für alles; der Import ergänzt vorhandene Daten, bei doppelten Einsätzen gewinnt die neuere Fassung
 - CSV-Hilfsfunktion (Semikolon, UTF-8 mit BOM) für die Tool-Exporte
 - **Gemeinsam arbeiten (Beta)** unter `/app/sitzung/`: Ein Gerät leitet die Sitzung, weitere Geräte treten per Kurzcode oder offline per QR-Code bei und werden vom Host zugelassen. Die Daten gehen direkt von Gerät zu Gerät im lokalen Netz. Konzept: [docs/konzept/gemeinsam-arbeiten.md](docs/konzept/gemeinsam-arbeiten.md)
 - Tool **Strahlenexposition** unter `/app/tools/strahlenexposition/`: Personen und Trupps, laufende und nachgetragene Aufenthalte (auch für den ganzen Trupp), Messwertwechsel während des Aufenthalts, ODL in µSv/h, mSv/h oder Sv/h, Dosis D = Ḣ · t mit sichtbarem Rechenweg, Dosimeterwerte, Ampel gegen einstellbare Richtwerte, Warnung bei 80 und 100 % auf jeder Seite, Jahressumme über die Einsätze auf dem Gerät, Restzeit, Vorplanung, Dosisnachweis zum Drucken (PDF) und CSV. Fachliche Grundlage: [docs/fachlich/strahlenexposition.md](docs/fachlich/strahlenexposition.md)
 - Tool **Einsatztagebuch** unter `/app/tools/einsatztagebuch/`: Schnellerfassung (Enter speichert, Zeit automatisch oder als HH:MM nachgetragen), Arten per Alt+1 bis Alt+5, von/an und Verfasser bleiben stehen, von/an schlagen bereits genutzte Angaben vor (Tab ergänzt), Einträge sind weder lösch- noch änderbar, Korrektur als neuer Eintrag mit Verweis, Wiedervorlagen mit Erinnerung (einmalig oder regelmäßig), Filter nach Art, Volltextsuche (`/`), Druckfassung mit Kopf auf jeder Seite und Seitenzahlen (PDF), CSV
+- Tool **Kräfteübersicht** unter `/app/tools/kraefte/`: Fahrzeuge und Einheiten mit Funkrufname, Stärke (Führer/Unterführer/Mannschaft/Gesamt), Status und Abschnitt; Ankunft und Abrücken setzt der Status, beides lässt sich berichtigen. Gesamtstärke auch auf der Startseite, Stärkemeldung fürs Tagebuch, Abschnitt im Bericht, CSV. Regeln: [docs/fachlich/kraefteuebersicht.md](docs/fachlich/kraefteuebersicht.md)
 - Tests: Vitest für Logik und Datenbank, Playwright startet die App bei abgeschaltetem Server
 
 ## Dokumentation
@@ -37,7 +38,7 @@ Alle Seiten unter `docs/` erscheinen auch in der App-Website unter `/docs/`.
 - Selbst betreiben: [Überblick](docs/betrieb/selbst-betreiben.md), [Docker](docs/betrieb/docker.md), [Statisches Hosting](docs/betrieb/statisch.md), [Vercel](docs/betrieb/vercel.md), [Cloudflare Workers](docs/betrieb/cloudflare.md), [Cloudflare Pages](docs/betrieb/cloudflare-pages.md), [GitHub Pages](docs/betrieb/github-pages.md), [Kurzcode-Dienst](docs/betrieb/kurzcode.md)
 - [Architektur und Grundsätze](docs/architektur.md): Leitprinzipien, Technik, Tool-Module, Risiken
 - [Bedienung im Einsatz](docs/konzept/bedienung-im-einsatz.md) und [Gemeinsam arbeiten](docs/konzept/gemeinsam-arbeiten.md)
-- Fachliche Grundlagen: [Strahlenexposition](docs/fachlich/strahlenexposition.md), [Karte und Standort](docs/fachlich/karte-und-standort.md), [Externe Tools](docs/fachlich/externe-tools.md)
+- Fachliche Grundlagen: [Strahlenexposition](docs/fachlich/strahlenexposition.md), [Kräfteübersicht](docs/fachlich/kraefteuebersicht.md), [Karte und Standort](docs/fachlich/karte-und-standort.md), [Externe Tools](docs/fachlich/externe-tools.md)
 - [Mitmachen](CONTRIBUTING.md), [Sicherheit](SECURITY.md), [Änderungen](CHANGELOG.md)
 
 ## Daten und Datenschutz

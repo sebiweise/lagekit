@@ -16,6 +16,7 @@ const komponenten: Record<string, ComponentType> = {
     import("./strahlenexposition/components/strahlenexposition").then((m) => m.Strahlenexposition),
   ),
   einsatztagebuch: dynamic(() => import("./einsatztagebuch/components/einsatztagebuch").then((m) => m.Einsatztagebuch)),
+  kraefte: dynamic(() => import("./kraefte/components/kraefteuebersicht").then((m) => m.Kraefteuebersicht)),
   karte: dynamic(() => import("./karte/components/karte").then((m) => m.Karte)),
   dateien: dynamic(() => import("./dateien/components/dateibrowser").then((m) => m.Dateibrowser)),
   recherche: dynamic(() => import("./recherche/components/linksammlung").then((m) => m.Linksammlung)),
