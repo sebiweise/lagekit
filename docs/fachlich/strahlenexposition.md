@@ -20,6 +20,7 @@ t_max = (D_Richtwert − D_maßgeblich) / Ḣ    Vorplanung: zulässige Aufentha
 - Jede Dosis zeigt ihren Rechenweg, z. B. `D = 0,600 mSv/h × 0,5000 h = 0,300 mSv`.
 - Ein abgelesener Dosimeterwert wird zusätzlich gespeichert und neben dem berechneten Wert angezeigt. Für Ampel, Restdosis und Vorplanung zählt je Aufenthalt der höhere der beiden Werte; erst danach wird summiert. Beispiel: Aufenthalt A berechnet 5 mSv, Dosimeter 15 mSv, Aufenthalt B berechnet 10 mSv ohne Dosimeterwert: maßgeblich sind 15 + 10 = 25 mSv.
 - Ampel: Grün unter 80 % des Richtwerts, Gelb ab 80 %, Rot ab Erreichen des Richtwerts. Die Schwelle steht als `WARN_ANTEIL` in `src/tools/strahlenexposition/logic.ts`.
+- Jahressumme: Hat eine Person im selben Kalenderjahr auch in anderen Einsätzen auf dem Gerät Aufenthalte, zeigen Karte und Nachweis die Summe der maßgeblichen Dosen. Es zählt der Beginn des Aufenthalts in Ortszeit. Gilt für die Person der Richtwert „Übung“, wird die Summe zusätzlich gegen ihn geprüft, ebenfalls mit 80 % und 100 %.
 - Grenzen der Rechnung: Sie unterstellt eine konstante ODL je Aufenthalt und kennt weder Inkorporation noch Kontamination. Sie ersetzt kein Dosimeter.
 
 Code: `src/tools/strahlenexposition/logic.ts`, Tests: `logic.test.ts`.
@@ -48,7 +49,8 @@ Die Hinweise zu Schwangeren, Minderjährigen und Freiwilligen stehen im Tool bei
 
 ## Grenzen
 
-- Das Tool rechnet je Einsatz. Eine Jahressumme je Person über mehrere Einsätze und Übungen (etwa für den Übungswert von 1 mSv je Kalenderjahr) bildet es nicht; sie ist gesondert zu führen.
+- Ampel, Restdosis und Vorplanung rechnen je Einsatz. Die Jahressumme ist ein Hinweis daneben und verändert sie nicht.
+- Die Jahressumme ersetzt keine zentrale Dosisführung: Sie kennt nur Einsätze, die auf dem Gerät gespeichert sind, und ordnet über den Namen zu. Anders geschriebene Namen fehlen, gleichnamige Personen aus verschiedenen Einsätzen werden zusammengezählt. In einer gemeinsamen Sitzung kann sie je Gerät verschieden sein.
 - Die Vorplanung rechnet ohne Sicherheitszuschlag.
 
 ## Quellen

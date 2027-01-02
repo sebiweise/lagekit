@@ -44,16 +44,20 @@ import { DosimeterFeld } from "./dosimeter-feld";
 import { AufenthaltBeenden } from "./aufenthalt-beenden";
 import { AufenthaltNachtragen } from "./aufenthalt-nachtragen";
 import { AufenthaltStart } from "./aufenthalt-start";
+import { JahresHinweis } from "./jahressumme";
 
 export function PersonKarte({
   person,
   aufenthalte,
   richtwerte,
+  jahr,
   jetzt,
 }: {
   person: Person;
   aufenthalte: Aufenthalt[];
   richtwerte: Richtwert[];
+  /** Kalenderjahr des Einsatzes, für die Jahressumme. */
+  jahr: number;
   jetzt: Date;
 }) {
   const db = getDb();
@@ -87,6 +91,7 @@ export function PersonKarte({
             (je Aufenthalt der höhere Wert aus Berechnung und Dosimeter)
           </p>
         )}
+        <JahresHinweis person={person} richtwert={richtwert} jahr={jahr} jetzt={jetzt} />
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {laufend ? (

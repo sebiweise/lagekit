@@ -6,6 +6,7 @@ import {
   dosimeterSumme,
   formatDosis,
   gesamtdosis,
+  jahressumme,
   massgeblicheDosis,
   maxAufenthaltStunden,
   odlInMsvProStunde,
@@ -14,7 +15,7 @@ import {
   restdosis,
   richtwertErreichtUm,
 } from "./logic";
-import type { Aufenthalt } from "./schema";
+import type { Aufenthalt, Person } from "./schema";
 
 const basis = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -128,5 +129,51 @@ describe("Darstellung", () => {
   it("zeigt Dosen mit drei Nachkommastellen und Komma", () => {
     expect(formatDosis(0.0125)).toBe("0,013 mSv");
     expect(formatDosis(15)).toBe("15,000 mSv");
+  });
+});
+
+describe("jahressumme", () => {
+  const person = (id: string, einsatzId: string, name: string): Person => ({
+    id,
+    einsatzId,
+    name,
+    trupp: "",
+    richtwertId: "uebung",
+    erstelltAm: "2026-01-01T00:00:00.000Z",
+  });
+  // 1 mSv/h × 1 h = 1 mSv; Beginn in Ortszeit, damit der Jahreswechsel in jeder Zeitzone stimmt.
+  const stunde = (personId: string, einsatzId: string, beginn: Date, dosimeterMsv: number | null = null) =>
+    aufenthalt({
+      personId,
+      einsatzId,
+      beginn: beginn.toISOString(),
+      ende: new Date(beginn.getTime() + 3_600_000).toISOString(),
+      dosimeterMsv,
+    });
+  const meier = person("p1", "e1", "Meier");
+  const personen = [meier, person("p2", "e1", "Meier"), person("p3", "e2", " meier "), person("p4", "e3", "Schulz")];
+
+  it("zählt gleichnamige Personen anderer Einsätze im selben Jahr, mit dem höheren Dosimeterwert", () => {
+    const liste = [
+      stunde("p1", "e1", new Date(2026, 5, 1, 10)),
+      stunde("p2", "e1", new Date(2026, 5, 1, 10)),
+      stunde("p3", "e2", new Date(2026, 2, 1, 10), 3),
+      stunde("p4", "e3", new Date(2026, 2, 1, 10)),
+    ];
+    expect(jahressumme(meier, 2026, personen, liste, jetzt)).toEqual({
+      jahr: 2026,
+      gesamtMsv: 4,
+      andereMsv: 3,
+      andereEinsaetze: ["e2"],
+    });
+  });
+
+  it("trennt am Jahreswechsel nach dem Beginn in Ortszeit", () => {
+    const liste = [
+      stunde("p3", "e2", new Date(2025, 11, 31, 23, 30)),
+      stunde("p3", "e2", new Date(2026, 0, 1, 0, 0)),
+    ];
+    expect(jahressumme(meier, 2026, personen, liste, jetzt).andereMsv).toBe(1);
+    expect(jahressumme(meier, 2025, personen, liste, jetzt).andereMsv).toBe(1);
   });
 });

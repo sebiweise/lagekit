@@ -11,6 +11,11 @@ Regeln für diese Datei:
 
 ## [Unveröffentlicht]
 
+## [0.14.0] - 2027-01-02
+
+### Neu
+- Jahressumme je Person: War jemand im selben Kalenderjahr schon in anderen Einsätzen oder Übungen auf diesem Gerät, zeigen Karte und Dosisnachweis die Summe. Beim Richtwert „Übung“ warnt Lagekit ab 80 % und beim Erreichen von 1 mSv im Jahr. Die Zuordnung läuft über den Namen.
+
 ## [0.11.1] - 2027-01-02
 
 ### Behoben
